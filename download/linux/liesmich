@@ -1,5 +1,6 @@
 ========================================================================
-NEBENKOSTENABRECHNUNG (WINDOWS & LINUX) – LIESMICH / ANLEITUNG
+NEBENKOSTENFUX (WINDOWS & LINUX) – LIESMICH / ANLEITUNG
+                          Version 2.0.0
 ========================================================================
 
 Vielen Dank für dein Interesse an dieser Software!
@@ -7,6 +8,11 @@ Vielen Dank für dein Interesse an dieser Software!
 Dieses Programm wurde aus der eigenen Vermieter-Praxis heraus entwickelt
 und wird dauerhaft kostenlos (Freeware) ohne Werbung, ohne Abo-Zwang und
 ohne Beschränkung der Objekte oder Wohneinheiten zur Verfügung gestellt.
+
+WICHTIG: Der Name im Programm ist neu (NebenkostenFux). Datenordner,
+Datenbankdatei und Programmdatei heißen weiterhin "nebenkosten" – deine
+vorhandenen Daten werden automatisch weiterverwendet, es muss nichts
+neu eingegeben oder umgestellt werden.
 
 ------------------------------------------------------------------------
 1. FUNKTIONSÜBERSICHT
@@ -16,96 +22,168 @@ ohne Beschränkung der Objekte oder Wohneinheiten zur Verfügung gestellt.
 - Flexible Umlageschlüssel (Wohnfläche, Personen, Verbrauch, Tage,
   2-Schlüssel-Mix wie z. B. 30/70 nach HeizkostenV, freie Bezugsfläche)
 - Automatische CO2-Kostenaufteilung nach Stufenmodell (CO2KostAufG)
+- Teilabrechnung bei Mieterwechsel: je Mieter eine eigene Abrechnung, Kosten und
+  Vorauszahlung nach Belegungstagen geteilt (tagesgenau)
 - Centgenaue Berechnung bei Mieterwechsel und Leerstand
 - Zählerwechsel im laufenden Jahr: mehrere Zähler pro Einheit,
   der Verbrauch wird automatisch summiert
 - Vorschlag für angepasste Vorauszahlungen im Folgejahr
-- Integriertes Vermieter-Journal
 - PDF-Export (Mieteranschreiben & Vermieter-Übersicht)
-- CSV-Export für die Steuererklärung / den Steuerberater
-- Jahres-Archivierung (ZIP-Backup aller PDFs und Rohdaten)
+- Jahresarchiv als ZIP inklusive aller Belege
+- CSV-Export und NEU: Excel-Export (.xlsx)
+- Fristen-Manager mit automatischer Erinnerung
+- Abschluss-Checkliste mit Prüfprotokoll
+
+NEU IN VERSION 2.0
+- Fehlerbehebung CO₂: Die Einstufung rechnet mit der Gebaeudeflaeche
+  (vorher mit der Flaeche der einzelnen Wohnung) - Reiter, Abrechnung,
+  PDF und Excel zeigen jetzt denselben Prozentsatz
+- Übersicht als Startseite: Kennzahlen, Objekt-Kacheln mit Status,
+  Erste-Schritte-Checkliste, Liquidität (Vorauszahlungen gegen Kosten)
+- Nachweis: jede erstellte Abrechnung wird mit Datum und Prüfsumme
+  gespeichert und lässt sich später genau so wieder als PDF drucken
+- Verlauf: automatisches Logbuch aller Änderungen an Beträgen,
+  Zählerständen, Vorauszahlungen und Belegen
+- Jahreswechsel-Assistent für die Übernahme ins neue Jahr
+- Wärmepumpe: Vorlage und Helfer, um Heizstrom auf Heizung und
+  Warmwasser aufzuteilen (mit oder ohne Wärmemengenzähler)
 
 ------------------------------------------------------------------------
-2. INSTALLATION & START (PORTABLE)
+2. INSTALLATION
 ------------------------------------------------------------------------
-Das Programm benötigt KEINE Installation und nimmt keine Änderungen an
-deinem Betriebssystem vor. Alle Daten bleiben zu 100 % lokal auf deinem
-Rechner.
+Windows:
+  Die Datei nebenkosten-2.0.0.exe einfach in einen Ordner deiner Wahl
+  kopieren und starten. Es wird nichts installiert. Beim ersten Start
+  legt das Programm unter %APPDATA%\Nebenkosten\ seine Datenbank an
+  (sofern keine vorhanden ist).
 
-WINDOWS:
-1. Lade die Windows-Datei (.exe) in einen beliebigen Ordner auf deinem PC
-   (z. B. C:\Programme_Eigen\Nebenkosten oder auf einen USB-Stick).
-2. Starte die Datei per Doppelklick. Beim ersten Start legt das Programm
-   seine lokale Datenbank-Datei automatisch im selben Ordner an.
+Linux:
+  chmod +x nebenkosten-2.0.0.AppImage
+  ./nebenkosten-2.0.0.AppImage
+  Die Daten liegen unter ~/.local/share/Nebenkosten/
 
-Hinweis zur Windows-SmartScreen-Meldung:
-Da dies ein privates Freeware-Projekt ist und kein kostenpflichtiges
-Microsoft-Entwicklerzertifikat erworben wurde, zeigt Windows beim ersten
-Start möglicherweise den Hinweis "Der Computer wurde durch Windows
-geschützt" an.
-So startest du das Programm trotzdem: Klicke im blauen Fenster auf
-"Weitere Informationen" und anschließend auf "Trotzdem ausführen".
-
-LINUX:
-1. Lade die Linux-Datei (.AppImage) herunter.
-2. Mache die Datei ausführbar (Rechtsklick -> Eigenschaften ->
-   Berechtigungen -> "Als Programm ausführen" ODER im Terminal:
-   chmod +x Dateiname.AppImage).
-3. Starte das Programm per Doppelklick oder über das Terminal.
+Ein vorhandenes Backup (.db oder .zip) lässt sich über
+Einstellungen → Backup wiederherstellen einspielen.
 
 ------------------------------------------------------------------------
-3. DATENSICHERUNG (BACKUP)
+3. IN 15 MINUTEN ZUR ERSTEN ABRECHNUNG
 ------------------------------------------------------------------------
-Da alle Daten lokal in einer eigenen Datenbank-Datei im Programmordner
-gespeichert werden, solltest du regelmäßig eine Sicherungskopie dieses
-Ordners (oder der erzeugten ZIP-Archive) auf einem externen Datenträger
-anlegen.
+1. Objekt anlegen (Objekte): Name, Adresse, Gesamtfläche, Briefkopf
+2. Einheiten anlegen (Einheiten & Mieter)
+3. Mieter mit Mietbeginn und Personenzahl eintragen
+4. Kostenarten prüfen, Beträge im Kostenarten-Tab eintragen
+5. Zählerstände im Verbrauch-Tab (nur bei Verbrauchsschlüsseln)
+6. Vorauszahlungen je Einheit eintragen
+7. Abrechnung → "Alle Mieter jetzt abrechnen" → Zielordner wählen
+
+Die Übersicht zeigt dir jeden dieser Schritte als Checkliste an und
+markiert, was noch fehlt.
 
 ------------------------------------------------------------------------
-4. LIZENZ & FREIWILLIGE UNTERSTÜTZUNG
+4. WÄRMEPUMPE (HÄUFIGSTE FRAGE)
 ------------------------------------------------------------------------
-Die Nutzung dieser Software ist für private und gewerbliche Vermieter
-dauerhaft kostenlos. Eine Weitergabe der unveränderten Originaldateien
-ist ausdrücklich erlaubt. Ein Verkauf der Software ist untersagt.
+Eine Wärmepumpe hat meist einen Stromzähler, erzeugt aber Heizwärme UND
+Warmwasser. Beides muss getrennt abgerechnet werden (HeizkostenV).
 
-Wenn dir das Programm bei der jährlichen Abrechnung Zeit spart, freue
-ich mich über eine kleine freiwillige Spende für die Kaffeekasse:
+Kostenarten-Tab → "Wärmepumpe: Heizstrom und Brauchwasser trennen"
+  a) Vorlage MIT Wärmemengenzählern: 30 % Fläche / 70 % Verbrauch
+  b) Vorlage OHNE Zähler: Verteilung nach Wohnfläche (§ 12 HeizkostenV)
+     und Aufteilung des Strombetrags in Prozent (z. B. 80/20)
 
+Danach "Strom aufteilen…": Gesamtstrom und beide Wärmemengen eingeben –
+das Programm zeigt beide Beträge und die Kontrollsumme.
+
+Beispiel: 12.000 kWh Heizung + 3.000 kWh Warmwasser bei 1.500 € Strom
+= 1.200 € Heizung und 300 € Warmwasser.
+
+Wasserkosten (Frischwasser, Abwasser) sind eigene Rechnungen mit eigenem
+m³-Zähler und haben mit der Stromaufteilung nichts zu tun.
+
+------------------------------------------------------------------------
+5. DATEN & SICHERUNG
+------------------------------------------------------------------------
+- Alles bleibt lokal auf deinem Rechner. Keine Cloud, keine Telemetrie.
+- Die komplette Datenbank ist eine einzige Datei (nebenkosten.db).
+- Einstellungen → Backup erstellt eine Kopie, Wiederherstellen spielt
+  sie zurück. Beim Beenden wird automatisch ein Backup angelegt
+  (die letzten 10 werden behalten).
+- Abwärtskompatibel: Die Datenbank wird nur ergänzt, nie umgebaut.
+  Eine mit 2.0 geöffnete Datenbank lässt sich auch mit der Vorgänger-
+  version weiterverwenden.
+
+------------------------------------------------------------------------
+6. HÄUFIGE FRAGEN (FAQ)
+------------------------------------------------------------------------
+"Ich sehe weniger Kostenarten als ich angelegt habe."
+  In der Abrechnung erscheinen nur Kostenarten mit einem Betrag im
+  gewählten Jahr und Objekt. Im Verbrauch-Tab erscheinen nur die
+  Kostenarten mit Verbrauchsschlüssel – dafür gibt es Zählerstände.
+
+"Warum wird die Abrechnung nicht automatisch als erledigt markiert?"
+  Nach dem PDF-Export und nach dem Jahres-ZIP wird das Jahr automatisch
+  abgeschlossen. Über Fristen → "wieder öffnen" lässt es sich zurücknehmen.
+
+"Wo ist mein Nachweis geblieben?"
+  Abrechnung-Tab → "Erstellte Abrechnungen": Datum, Art und Prüfsumme
+  jeder erzeugten Abrechnung, mit "Ansehen" und erneutem PDF-Druck.
+
+"Was bedeutet Unterdeckung?"
+  Vorauszahlungen der Mieter reichen nicht für die Kosten des Jahres –
+  du hast vorfinanziert. Kein Fehler, nur ein Hinweis.
+
+"Das Programm startet nicht / Datenbank gesperrt"
+  Zuerst alle Fenster schließen – evtl. läuft noch eine zweite Instanz.
+  Bei einer beschädigten, gesperrten oder schreibgeschützten Datenbank
+  erscheint ein Hinweis mit dem Dateipfad; das Programm stürzt nicht ab.
+  Im selben Ordner liegt oft noch "nebenkosten.db.bak" – diese Datei lässt
+  sich über "Backup wiederherstellen" einspielen.
+
+"Ich habe beim Wiederherstellen die falsche Datei erwischt"
+  Das Programm prüft die Auswahl vorher: Nur echte SQLite-Datenbanken bzw.
+  ZIP-Backups mit nebenkosten.db werden angenommen. PDFs, Fotos oder fremde
+  Dateien werden abgelehnt, die vorhandenen Daten bleiben unverändert.
+
+"Nach der Abrechnung erscheint ein Hinweis – wie bekomme ich den weg?"
+  Das ist die Bitte um Unterstützung (Kaffeekasse, Danke oder Erfahrung per
+  Mail). Das kleine × schließt ihn; bei der nächsten Abrechnung (anderes
+  Objekt oder Jahr) kann er wieder erscheinen. "Nie wieder anzeigen" schaltet
+  ihn dauerhaft ab. Wieder einschalten: Einstellungen → Über →
+  "Unterstützungshinweis wieder anzeigen".
+
+  Der Knopf "Danke oder Erfahrung schreiben" öffnet nur dein E-Mail-Programm
+  mit vorbereitetem Betreff – es wird nichts von selbst verschickt.
+
+------------------------------------------------------------------------
+7. RECHTLICHER HINWEIS & LIZENZ
+------------------------------------------------------------------------
+Das Programm rechnet nach BetrKV und HeizkostenV, ersetzt aber keine
+Rechtsberatung und keine Steuerberatung. Für die Richtigkeit der
+eingegebenen Beträge und Schlüssel ist der Vermieter verantwortlich.
+
+Die Nutzung erfolgt auf eigene Gefahr. Es wird keine Gewähr für die
+Richtigkeit, Vollständigkeit oder Verfügbarkeit übernommen – außer bei
+Vorsatz, grober Fahrlässigkeit und Personenschäden. Bitte vor dem
+Versand jede Abrechnung prüfen und die Datenbank regelmäßig sichern.
+
+Lizenz: GNU Affero General Public License v3.0 (AGPL-3.0). Nutzung,
+Anpassung und Weitergabe sind frei, auch im gewerblichen Umfeld. Wer das
+Programm (oder eine abgewandelte Fassung) weitergibt oder als
+Netz-Dienst anbietet, muss den Quellcode offenlegen. Der vollständige
+Lizenztext liegt als Datei LICENSE bei.
+
+------------------------------------------------------------------------
+8. KAFFEEKASSE & UNTERSTÜTZUNG
+------------------------------------------------------------------------
+Das Programm bleibt dauerhaft kostenlos – werbefrei, ohne Konto. Wenn es
+dir Zeit oder Geld gespart hat, gibt es drei Wege zu helfen:
+  - eine ehrliche Erfahrung schreiben (z. B. im Forum oder in einer
+    Facebook-Gruppe),
+  - ein kurzes Danke oder einen Verbesserungsvorschlag per Mail,
+  - einen kleinen, freiwilligen Beitrag für die Kaffeekasse:
     https://www.paypal.me/KaffekasseNebenkoste
 
-(Der Link steht auch im Programm selbst: Tab "Hilfe" -> "Kaffeekasse".)
+Wer etwas beiträgt, bekommt bei Fragen und Wünschen erfahrungsgemäß
+schneller eine Antwort – ein Versprechen ist das nicht, es bleibt ein
+Hobbyprojekt. Verpflichtend ist nichts, alle Funktionen bleiben frei.
 
-------------------------------------------------------------------------
-5. RECHTLICHER HINWEIS & HAFTUNGSAUSSCHLUSS
-------------------------------------------------------------------------
-1. Keine Rechts- oder Steuerberatung:
-Diese Software dient ausschließlich als technisches Hilfsmittel zur
-Erstellung von Betriebskosten- und Heizkostenabrechnungen. Sie ersetzt
-keine fachkundige rechtliche, mietrechtliche oder steuerliche Beratung
-durch einen Rechtsanwalt, Steuerberater oder Haus- und Grundbesitzerverein.
-
-2. Prüfpflicht des Nutzers:
-Jeder Nutzer ist selbst dafür verantwortlich, die eingegebenen Daten,
-gewählten Umlageschlüssel, gesetzlichen Fristen sowie die vom Programm
-erstellten Abrechnungen vor dem Versand an Mieter oder das Finanzamt
-eigenverantwortlich auf sachliche und rechtliche Richtigkeit zu prüfen.
-
-3. Haftungsbeschränkung (Unentgeltliche Überlassung):
-Die Software wird unentgeltlich ("wie besehen" / "as is") zur Verfügung
-gestellt. Der Entwickler übernimmt keinerlei Gewährleistung für die
-Fehlerfreiheit, Vollständigkeit, Aktualität (insbesondere bei
-Gesetzesänderungen) oder Eignung für einen bestimmten Zweck.
-
-Jegliche Haftung des Entwicklers für unmittelbare oder mittelbare
-Schäden – insbesondere für entgangene Nachzahlungen, fehlerhafte
-Abrechnungen gegenüber Mietern, Datenverlust oder Folgeschäden –, die
-aus der Nutzung oder Nichtnutzbarkeit der Software entstehen, ist
-ausgeschlossen, soweit dem Entwickler nicht Vorsatz oder grobe
-Fahrlässigkeit zur Last fällt. Die zwingende Haftung für Schäden aus
-der Verletzung des Lebens, des Körpers oder der Gesundheit bleibt hiervon
-unberührt.
-
-Mit dem Starten und Nutzen der Software erkennt der Nutzer diese
-Bedingungen an.
-========================================================================
-
+Viel Erfolg bei der Abrechnung!
