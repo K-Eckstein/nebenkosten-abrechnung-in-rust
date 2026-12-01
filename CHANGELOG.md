@@ -6,7 +6,7 @@ weiterhin „nebenkosten". „NebenkostenFux" ist der Anzeigename im Programm.
 
 ---
 
-## 2.0.0 – 2026-11-30
+## 2.0.0 – 2026-12-01
 
 **Thema: mehrere Objekte im Blick, revisionssicher, schneller im Alltag.**
 
