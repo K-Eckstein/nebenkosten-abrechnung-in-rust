@@ -49,6 +49,20 @@ bekam also einen CO₂-Block, obwohl sie kein Brennstoff ist.
   hätte ein von Hand entferntes Kennzeichen immer wieder gesetzt.
 - Die falsche Markierung aus 2.1.0 wird beim ersten Start automatisch entfernt.
 
+## Nachkontrolle dieses Builds
+
+Beim Durchprüfen der laufenden Programme kamen drei Stellen dazu, die in diesem Build
+enthalten sind:
+
+- **CO₂-Tab:** Ohne Brennstoffverbrauch stand dort „Einstufung 1 / Mieter 100 %“ und der
+  Hinweis „Ohne Gebäudefläche …“, obwohl die Fläche eingetragen war. Jetzt erscheinen „–“
+  bei Einstufung und Anteilen, und der Hinweis nennt den tatsächlich fehlenden Wert.
+- **Dialog „Strom aufteilen“:** Die beiden Kostenarten-Felder stehen untereinander – vorher
+  wurde die Beschriftung „Kostenart Warmwasser“ abgeschnitten.
+- **Texte/Technik:** Ein fehlerhaft umbrochener Hinweistext beim Überschreib-Schutz ist
+  korrigiert; sieben Gleitkomma-Literale sind typisiert (künftige Rust-Versionen würden
+  sie als Fehler ablehnen).
+
 ## Datenbank
 
 Alle Daten bleiben erhalten. Es wird nur eine Merkerzeile in `config` ergänzt,
@@ -59,6 +73,6 @@ Alle Daten bleiben erhalten. Es wird nur eine Merkerzeile in `config` ergänzt,
 Die Programme sind nicht signiert. Bitte nach dem Download vergleichen:
 
 ```
-1867afe1d10f1bc4369b22a7479ae838c2dd215005d810332a9a4487c8c8ce2a  nebenkosten-2.1.1.exe
-50674252ea823adc2815d51597605f7386bb8e876df57b552db3472fb25418a9  nebenkosten-2.1.1.AppImage
+0cfd1d3346768e01bc109164c28a5a1ae7f067749a9c478514ed92d015bab164  nebenkosten-2.1.1.exe
+b75ad578a0cc9005a095ecae682c9fe19456fcf853d34ecbb956b1ec567eb6af  nebenkosten-2.1.1.AppImage
 ```

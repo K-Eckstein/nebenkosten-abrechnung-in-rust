@@ -142,7 +142,7 @@ impl App {
                     Bar::new(i as f64, *v)
                         .width(bar_width)
                         .fill(theme::PRIMARY)
-                        .stroke(Stroke::new(1.0, theme::PRIMARY_DARK))
+                        .stroke(Stroke::new(1.0_f32, theme::PRIMARY_DARK))
                         .name(year.to_string())
                 })
                 .collect();
@@ -196,7 +196,7 @@ impl App {
                 ui.painter().vline(
                     rect.center().x,
                     rect.y_range(),
-                    Stroke::new(1.0, if self.dark_mode { theme::BORDER } else { theme::L_BORDER }),
+                    Stroke::new(1.0_f32, if self.dark_mode { theme::BORDER } else { theme::L_BORDER }),
                 );
             }
             ui.add_space(16.0);
@@ -290,7 +290,7 @@ impl App {
                             Bar::new(x, v)
                                 .width(bar_w * 0.92)
                                 .fill(series_color(ti))
-                                .stroke(Stroke::new(1.0, series_color(ti)))
+                                .stroke(Stroke::new(1.0_f32, series_color(ti)))
                                 .name(format!("{name} {year}")),
                         );
                     }

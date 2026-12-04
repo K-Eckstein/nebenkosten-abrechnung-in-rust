@@ -16,6 +16,11 @@ WÄRMEPUMPE „STROM AUFTEILEN…“
 FEHLER BEHOBEN
 - Beim Öffnen einer Datenbank aus 2.0/1.9.x wurde „Fernwasser …“ automatisch als Brennstoff markiert (Suchmuster „fernw“) und bekam einen CO₂-Anteil. Der Nachtrag trifft jetzt nur echte Brennstoffnamen, läuft einmalig und räumt die falsche Markierung beim ersten Start auf.
 
+NACHKONTROLLE (gleicher Build)
+- CO₂-Tab: Ohne Brennstoffverbrauch stand „Einstufung 1“ und „Mieteranteil 100 %“ sowie der falsche Hinweis „Ohne Gebäudefläche“. Jetzt stehen dort „–“ und der Hinweis nennt den fehlenden Wert.
+- „Strom aufteilen…“: Die beiden Kostenarten-Felder stehen untereinander (vorher wurde „Kostenart Warmwasser“ abgeschnitten).
+- Hinweistext beim Überschreib-Schutz korrigiert, Float-Literale typisiert.
+
 -----------------------------------------------------------------------------
 
 2.1.0 – 04.12.2026

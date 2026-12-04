@@ -6,7 +6,7 @@ weiterhin „nebenkosten". „NebenkostenFux" ist der Anzeigename im Programm.
 
 ---
 
-## 2.1.1 – in Arbeit (noch nicht veröffentlicht)
+## 2.1.1 – 2026-12-04
 
 **Thema: Rückmeldung zu 2.1.0 – ruhigere Kostenarten-Zeile, passende Auswahl beim Wärmepumpenstrom.**
 
@@ -29,6 +29,16 @@ Alle Daten bleiben erhalten, `SCHEMA_VERSION` bleibt 2.
   wieder gesetzt. Er läuft jetzt einmalig, trifft nur Brennstoffnamen und räumt
   die Fehlmarkierung aus 2.1.0 auf.
 - Hilfe und Hinweistexte auf das „⋯“-Menü und die neue Auswahl angepasst.
+- **Nachkontrolle:** Im CO₂-Tab zeigte die Tabelle bei fehlendem Verbrauch
+  „Einstufung 1“ und „Mieteranteil 100 %“, obwohl nichts gerechnet war, dazu
+  den falschen Hinweis „Ohne Gebäudefläche“. Jetzt stehen dort „–“ und der
+  Hinweis nennt den tatsächlich fehlenden Wert (Verbrauch oder Fläche).
+- **Nachkontrolle:** Im Dialog „Strom aufteilen“ standen beide Auswahlfelder
+  nebeneinander, wodurch die Beschriftung abgeschnitten wurde – jetzt
+  untereinander. Ein Hinweistext beim Überschreib-Schutz war fehlerhaft
+  umbrochen.
+- **Nachkontrolle:** Sieben Gleitkomma-Literale (`1.0` bei `Stroke::new`)
+  typisiert – die warnen bei künftigen Rust-Versionen als Fehler.
 
 ---
 

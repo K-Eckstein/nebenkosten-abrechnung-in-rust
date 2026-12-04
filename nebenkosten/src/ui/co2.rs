@@ -113,16 +113,25 @@ impl App {
         let units_area: f64 = self.db.list_units(pid).unwrap_or_default()
             .iter().map(|u| u.area).sum();
         let res = co2::calculate(&data, units_area);
+        // Flaeche, mit der wirklich gerechnet wurde (Feld oder Summe der Einheiten).
+        let flaeche_eff = if data.building_area_m2 > 0.0 { data.building_area_m2 } else { units_area };
+        // Ohne Verbrauch/Flaeche zeigt die Tabelle keine Stufe – sonst stuende dort
+        // faelschlich „Stufe 1“ mit 100 % Mieteranteil, obwohl nichts gerechnet wurde.
+        let ohne_werte = res.specific_co2 <= 0.0 && !data.is_nonresidential;
 
         theme::card_frame(self.dark_mode).show(ui, |ui| {
             theme::section_title(ui, "📊", "Berechnung", self.dark_mode);
             ui.separator();
 
             if res.specific_co2 <= 0.0 {
-                ui.label(theme::muted(
-                    "Ohne Gebäudefläche lässt sich keine Einstufung berechnen – bitte oben die Gebäudefläche eintragen.",
-                    self.dark_mode,
-                ));
+                let text = if flaeche_eff <= 0.0 {
+                    "Ohne Gebäudefläche lässt sich keine Einstufung berechnen – bitte oben die Gebäudefläche eintragen."
+                } else if data.energy_kwh <= 0.0 {
+                    "Ohne Brennstoffverbrauch (kWh) entsteht keine CO₂-Menge – bitte oben den Verbrauch eintragen."
+                } else {
+                    "Mit diesen Eingaben ergibt sich kein CO₂-Ausstoß."
+                };
+                ui.label(theme::muted(text, self.dark_mode));
                 ui.add_space(4.0);
             }
 
@@ -136,15 +145,27 @@ impl App {
                 ui.end_row();
 
                 ui.label(egui::RichText::new("Einstufung:").color(theme::TEXT));
-                ui.label(egui::RichText::new(co2::stufe_label(res.stufe)).strong());
+                if ohne_werte {
+                    ui.label(theme::muted("–", self.dark_mode));
+                } else {
+                    ui.label(egui::RichText::new(co2::stufe_label(res.stufe)).strong());
+                }
                 ui.end_row();
 
                 ui.label(egui::RichText::new("Mieteranteil:").color(theme::TEXT));
-                ui.label(format!("{:.0} %", res.tenant_pct));
+                if ohne_werte {
+                    ui.label(theme::muted("–", self.dark_mode));
+                } else {
+                    ui.label(format!("{:.0} %", res.tenant_pct));
+                }
                 ui.end_row();
 
                 ui.label(egui::RichText::new("Vermieteranteil:").color(theme::TEXT));
-                ui.label(egui::RichText::new(format!("{:.0} %", res.landlord_pct)).strong());
+                if ohne_werte {
+                    ui.label(theme::muted("–", self.dark_mode));
+                } else {
+                    ui.label(egui::RichText::new(format!("{:.0} %", res.landlord_pct)).strong());
+                }
                 ui.end_row();
 
                 ui.label(egui::RichText::new("CO₂-Kosten gesamt:").color(theme::TEXT));

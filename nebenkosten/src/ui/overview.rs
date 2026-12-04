@@ -723,13 +723,17 @@ impl App {
             }
 
             ui.add_space(8.0);
-            ui.horizontal(|ui| {
+            // Zwei Zeilen statt einer: mit zwei Auswahlfeldern nebeneinander
+            // wurde die Beschriftung abgeschnitten, sobald das Fenster schmal war.
+            egui::Grid::new("wp_cts").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
                 ui.label(egui::RichText::new("Kostenart Heizung:").color(theme::TEXT));
                 combo(ui, "wp_ct_h", &mut d.ct_heating,
                       if d.zeige_alle { &alle_typen } else { &heiz_typen });
+                ui.end_row();
                 ui.label(egui::RichText::new("Kostenart Warmwasser:").color(theme::TEXT));
                 combo(ui, "wp_ct_w", &mut d.ct_water,
                       if d.zeige_alle { &alle_typen } else { &wasser_typen });
+                ui.end_row();
             });
             ui.horizontal(|ui| {
                 ui.checkbox(&mut d.zeige_alle, "alle Kostenarten anzeigen")
@@ -765,7 +769,7 @@ impl App {
                     egui::Frame::none()
                         .fill(if dark { egui::Color32::from_rgb(60, 45, 15) }
                               else { egui::Color32::from_rgb(255, 247, 224) })
-                        .stroke(egui::Stroke::new(1.0, theme::WARNING))
+                        .stroke(egui::Stroke::new(1.0_f32, theme::WARNING))
                         .rounding(egui::Rounding::same(6.0))
                         .inner_margin(egui::Margin::symmetric(10.0, 8.0))
                         .show(ui, |ui| {
@@ -798,7 +802,8 @@ impl App {
         if apply {
             // Ohne ausdrueckliche Bestaetigung wird nichts ueberschrieben.
             if muss_fragen && !d.allow_overwrite {
-                d.info = Some("Bitte zuerst „Vorhandene Beträge überschreiben“ anhaken –                                es stehen bereits Beträge in den Kostenarten.".to_string());
+                d.info = Some("Bitte zuerst „Vorhandene Beträge überschreiben“ anhaken – \
+                                es stehen bereits Beträge in den Kostenarten.".to_string());
                 apply = false;
             }
         }
@@ -847,7 +852,7 @@ fn dialog_window(ctx: &egui::Context, title: &str, dark: bool,
         .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
         .frame(egui::Frame::none()
             .fill(fill)
-            .stroke(egui::Stroke::new(1.0, stroke))
+            .stroke(egui::Stroke::new(1.0_f32, stroke))
             .rounding(egui::Rounding::same(10.0))
             .inner_margin(egui::Margin::same(16.0))
             .shadow(egui::epaint::Shadow {
@@ -864,7 +869,7 @@ fn kpi_tile(ui: &mut egui::Ui, icon: &str, label: &str, value: &str, sub: &str,
     let border = if dark { theme::BORDER } else { theme::L_BORDER };
     egui::Frame::none()
         .fill(fill)
-        .stroke(egui::Stroke::new(1.0, border))
+        .stroke(egui::Stroke::new(1.0_f32, border))
         .rounding(egui::Rounding::same(10.0))
         .inner_margin(egui::Margin::symmetric(14.0, 12.0))
         .show(ui, |ui| {
@@ -894,7 +899,7 @@ fn object_card(ui: &mut egui::Ui, r: &crate::portfolio::OverviewRow, dark: bool)
 
     let resp = egui::Frame::none()
         .fill(fill)
-        .stroke(egui::Stroke::new(1.0, border))
+        .stroke(egui::Stroke::new(1.0_f32, border))
         .rounding(egui::Rounding::same(10.0))
         .inner_margin(egui::Margin::symmetric(12.0, 10.0))
         .show(ui, |ui| {
