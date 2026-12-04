@@ -1,3 +1,23 @@
+2.1.1 – 04.12.2026
+
+Thema: Nachbesserung zu 2.1.0 – klarere Kostenarten-Zeile und passende Auswahl beim Wärmepumpenstrom.
+
+Alle Daten bleiben erhalten, die Schema-Version bleibt 2.
+
+KOSTENARTEN-TAB AUFGERÄUMT
+- Die Häkchen „Heizkosten (CO₂)“ und „laut Rechnung je Einheit“ standen an jeder Zeile und sahen aus, als bekäme jede Kostenart CO₂ und eine Rechnung pro Wohnung.
+- Sie liegen jetzt im „⋯“-Menü der Zeile; gesetzte Kennzeichen erscheinen darunter als kurzer Hinweis („CO₂-Anteil“, „laut Rechnung je Einheit“).
+- Unter der Liste erklärt eine Zeile, wann welches Kennzeichen gilt.
+
+WÄRMEPUMPE „STROM AUFTEILEN…“
+- Die Auswahl bot jede Kostenart an – auch Frischwasser, Fernwasser, Abwasser, Müll und Grundsteuer.
+- Jetzt nur noch passende Kostenarten: Heizungsseite alles, was heizt (Wärmepumpe, Heizstrom, Heizöl, Gas, Fernwärme, Pellets), Warmwasserseite die Wärmepumpen-/Heizstrom-Kostenarten. Ausnahmefälle über „alle Kostenarten anzeigen“.
+
+FEHLER BEHOBEN
+- Beim Öffnen einer Datenbank aus 2.0/1.9.x wurde „Fernwasser …“ automatisch als Brennstoff markiert (Suchmuster „fernw“) und bekam einen CO₂-Anteil. Der Nachtrag trifft jetzt nur echte Brennstoffnamen, läuft einmalig und räumt die falsche Markierung beim ersten Start auf.
+
+-----------------------------------------------------------------------------
+
 2.1.0 – 04.12.2026
 
 Thema: Brauchwasser-Wärmepumpe, „laut Rechnung“ und CO₂ nur noch auf Brennstoff.

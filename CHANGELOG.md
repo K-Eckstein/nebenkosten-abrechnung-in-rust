@@ -6,6 +6,32 @@ weiterhin „nebenkosten". „NebenkostenFux" ist der Anzeigename im Programm.
 
 ---
 
+## 2.1.1 – in Arbeit (noch nicht veröffentlicht)
+
+**Thema: Rückmeldung zu 2.1.0 – ruhigere Kostenarten-Zeile, passende Auswahl beim Wärmepumpenstrom.**
+
+Alle Daten bleiben erhalten, `SCHEMA_VERSION` bleibt 2.
+
+- **Kostenarten-Tab:** Die zwei Häkchen „Heizkosten (CO₂)“ und „laut Rechnung je
+  Einheit“ standen an jeder Zeile und sahen aus, als bekäme jede Kostenart CO₂
+  und eine Rechnung pro Wohnung. Sie stehen jetzt im „⋯“-Menü der Zeile;
+  gesetzte Kennzeichen erscheinen darunter als kurzer Hinweis („CO₂-Anteil“,
+  „laut Rechnung je Einheit“), ergänzt um eine Erklärzeile unter der Liste.
+- **Dialog „Wärmepumpe: Strom aufteilen“:** Die Auswahl bot jede Kostenart an –
+  auch Frischwasser, Fernwasser, Abwasser, Müll und Grundsteuer. Jetzt werden
+  nur passende Kostenarten angeboten: auf der Heizungsseite alles, was heizt
+  (Wärmepumpe, Heizstrom, Heizöl, Gas, Fernwärme, Pellets), auf der
+  Warmwasserseite die Wärmepumpen-/Heizstrom-Kostenarten. Ausnahmefälle über
+  „alle Kostenarten anzeigen“.
+- **Fehler behoben:** Beim Öffnen einer Datenbank aus 2.0/1.9.x wurde das
+  CO₂-Kennzeichen auch bei „Fernwasser …“ gesetzt (Suchmuster „fernw“); und der
+  Nachtrag lief bei jedem Start, hätte also ein von Hand entferntes Kennzeichen
+  wieder gesetzt. Er läuft jetzt einmalig, trifft nur Brennstoffnamen und räumt
+  die Fehlmarkierung aus 2.1.0 auf.
+- Hilfe und Hinweistexte auf das „⋯“-Menü und die neue Auswahl angepasst.
+
+---
+
 ## 2.1.0 – 2026-12-04
 
 **Thema: Brauchwasser-Wärmepumpe, „laut Rechnung“ und CO₂ nur noch auf Brennstoff.**

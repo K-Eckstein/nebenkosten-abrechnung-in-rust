@@ -59,6 +59,8 @@ pub struct WpSplitDraft {
     pub pct_heating: f64,
     pub ct_heating: Option<i64>,
     pub ct_water: Option<i64>,
+    /// Alle Kostenarten anzeigen (sonst nur Heiz-/Warmwasserkostenarten).
+    pub zeige_alle: bool,
     /// Bestaetigung, vorhandene Betraege zu ueberschreiben (L.3.5).
     pub allow_overwrite: bool,
     pub error: Option<String>,
@@ -76,6 +78,7 @@ impl WpSplitDraft {
             pct_heating: 80.0,
             ct_heating,
             ct_water,
+            zeige_alle: false,
             allow_overwrite: false,
             error: None,
             info: None,
@@ -645,15 +648,20 @@ impl App {
         let dark = self.dark_mode;
         let mut d = self.wp_split.take().unwrap();
 
-        // Kostenarten-Auswahl vorbereiten
-        let strom_typen: Vec<(i64, String)> = self.cost_types.iter()
-            .filter(|c| {
-                let n = c.name.to_lowercase();
-                n.contains("wärmepumpe") || n.contains("heizstrom")
-            })
-            .map(|c| (c.id, c.name.clone())).collect();
+        // Kostenarten-Auswahl vorbereiten: nur Heiz- bzw. Warmwasserkostenarten
+        // anbieten. Frisch-/Fern-/Abwasser, Müll oder Grundsteuer gehören nicht
+        // in die Stromaufteilung – sie bleiben über „alle anzeigen“ erreichbar.
+        use crate::waermepumpe::WpSeite;
         let alle_typen: Vec<(i64, String)> = self.cost_types.iter()
             .map(|c| (c.id, c.name.clone())).collect();
+        let kandidaten = |seite: WpSeite, gewaehlt: Option<i64>| -> Vec<(i64, String)> {
+            self.cost_types.iter()
+                .filter(|c| crate::waermepumpe::passt_zur_wp_seite(c, seite)
+                            || Some(c.id) == gewaehlt)
+                .map(|c| (c.id, c.name.clone())).collect()
+        };
+        let heiz_typen = kandidaten(WpSeite::Heizung, d.ct_heating);
+        let wasser_typen = kandidaten(WpSeite::Warmwasser, d.ct_water);
 
         // Pflichtenheft L.3.5: nichts stillschweigend ueberschreiben.
         let vorhanden: Option<(i64, i64)> = match (d.ct_heating, d.ct_water, self.selected_property) {
@@ -717,10 +725,25 @@ impl App {
             ui.add_space(8.0);
             ui.horizontal(|ui| {
                 ui.label(egui::RichText::new("Kostenart Heizung:").color(theme::TEXT));
-                combo(ui, "wp_ct_h", &mut d.ct_heating, &strom_typen, &alle_typen);
+                combo(ui, "wp_ct_h", &mut d.ct_heating,
+                      if d.zeige_alle { &alle_typen } else { &heiz_typen });
                 ui.label(egui::RichText::new("Kostenart Warmwasser:").color(theme::TEXT));
-                combo(ui, "wp_ct_w", &mut d.ct_water, &strom_typen, &alle_typen);
+                combo(ui, "wp_ct_w", &mut d.ct_water,
+                      if d.zeige_alle { &alle_typen } else { &wasser_typen });
             });
+            ui.horizontal(|ui| {
+                ui.checkbox(&mut d.zeige_alle, "alle Kostenarten anzeigen")
+                    .on_hover_text("Normalerweise werden nur Kostenarten angeboten, die zu Heizung \
+                                    oder Warmwasser gehören. Wasser-, Müll- oder Grundsteuerkosten \
+                                    haben mit dem Wärmepumpenstrom nichts zu tun.");
+                ui.label(theme::muted(
+                    "Es erscheinen nur Kostenarten für Heizung bzw. Warmwasser.", dark));
+            });
+            if heiz_typen.is_empty() || wasser_typen.is_empty() {
+                ui.label(theme::muted(
+                    "Fehlt hier eine Kostenart, lege sie im Kostenarten-Tab an \
+                     (z. B. über die Vorlage „Wärmepumpe“).", dark));
+            }
 
             ui.add_space(8.0);
             match d.preview() {
@@ -962,19 +985,15 @@ fn ratio_bar(ui: &mut egui::Ui, soll: f32, ist: f32, dark: bool) {
 
 /// Combobox für Kostenarten (Wert = Option<i64>).
 fn combo(ui: &mut egui::Ui, id: &str, current: &mut Option<i64>,
-         preferred: &[(i64, String)], all: &[(i64, String)]) {
+         optionen: &[(i64, String)]) {
     let label = current
-        .and_then(|id| all.iter().find(|(cid, _)| *cid == id).map(|(_, n)| n.clone()))
+        .and_then(|id| optionen.iter().find(|(cid, _)| *cid == id).map(|(_, n)| n.clone()))
         .unwrap_or_else(|| "— bitte wählen —".to_string());
     egui::ComboBox::from_id_salt(id)
         .selected_text(label)
         .width(210.0)
         .show_ui(ui, |ui| {
-            for (id, name) in preferred {
-                ui.selectable_value(current, Some(*id), name);
-            }
-            if !preferred.is_empty() { ui.separator(); }
-            for (id, name) in all {
+            for (id, name) in optionen {
                 ui.selectable_value(current, Some(*id), name);
             }
         });

@@ -279,6 +279,32 @@ impl App {
                     if ui.small_button("🗑").clicked() {
                         pending_delete = Some((ct.id, ct.name.clone()));
                     }
+
+                    // 2.1: Kennzeichen stehen hinter „⋯“ – zwei Häkchen an jeder
+                    // Zeile sahen aus, als bekäme jede Kostenart CO₂ und eine
+                    // Rechnung pro Wohnung.
+                    let mut flags = (ct.is_heating, ct.direct_invoice);
+                    ui.menu_button("⋯", |ui| {
+                        ui.set_min_width(330.0);
+                        ui.label(egui::RichText::new("Kennzeichen dieser Kostenart").strong());
+                        ui.label(theme::muted(
+                            "Nur setzen, wenn es zutrifft – die Änderung wird sofort gespeichert.",
+                            self.dark_mode));
+                        ui.add_space(4.0);
+                        ui.checkbox(&mut flags.0, "Heizkosten (CO₂)")
+                            .on_hover_text("Bekommt den CO₂-Anteil aus dem Reiter 'CO₂-Aufteilung'. \
+                                           Nur für Brennstoffe (Öl, Gas, Fernwärme …) – nicht für Strom, Wasser, Müll.");
+                        ui.checkbox(&mut flags.1, "laut Rechnung je Einheit")
+                            .on_hover_text("Betrag steht für jede Wohnung einzeln in der Rechnung (z. B. Müll). \
+                                           Die Beträge werden unten im Block 'Laut Rechnung' eingetragen.");
+                    })
+                    .response
+                    .on_hover_text("Kennzeichen: CO₂-Anteil / laut Rechnung je Einheit");
+                    if flags != (ct.is_heating, ct.direct_invoice) {
+                        ct.is_heating = flags.0;
+                        ct.direct_invoice = flags.1;
+                        changed = true;
+                    }
                 });
 
                 if ct.allocation_key == AllocationKey::CustomSplit {
@@ -342,28 +368,34 @@ impl App {
                     });
                 }
 
-                // 2.1: Brennstoff-/CO₂-Kennzeichen und Betrag laut Rechnung.
-                ui.horizontal(|ui| {
-                    ui.add_space(30.0);
-                    if ui.checkbox(&mut ct.is_heating, "Heizkosten (CO₂)")
-                        .on_hover_text("Bekommt den CO₂-Anteil aus dem Reiter 'CO₂-Aufteilung'. \
-                                       Nur für Brennstoffe (Öl, Gas, Fernwärme …) – nicht für Strom, Wasser, Müll.")
-                        .changed()
-                    {
-                        changed = true;
-                    }
-                    if ui.checkbox(&mut ct.direct_invoice, "laut Rechnung je Einheit")
-                        .on_hover_text("Betrag steht für jede Wohnung einzeln in der Rechnung (z. B. Müll). \
-                                       Die Beträge werden unten im Block 'Laut Rechnung' eingetragen.")
-                        .changed()
-                    {
-                        changed = true;
-                    }
-                });
+                // 2.1: Gesetzte Kennzeichen kompakt anzeigen (gesetzt wird im „⋯“-Menü).
+                if ct.is_heating || ct.direct_invoice {
+                    ui.horizontal(|ui| {
+                        ui.add_space(30.0);
+                        if ct.is_heating {
+                            ui.label(egui::RichText::new("CO₂-Anteil").size(11.0)
+                                .color(theme::WARNING))
+                                .on_hover_text("Bekommt den CO₂-Anteil aus dem Reiter 'CO₂-Aufteilung'.");
+                        }
+                        if ct.direct_invoice {
+                            ui.label(egui::RichText::new("laut Rechnung je Einheit").size(11.0)
+                                .color(theme::SUCCESS))
+                                .on_hover_text("Der Betrag steht für jede Wohnung einzeln \
+                                               in der Rechnung (Block 'Laut Rechnung').");
+                        }
+                    });
+                }
 
                 if changed { pending_save = Some(ct); }
                 ui.separator();
             }
+
+            ui.separator();
+            ui.label(theme::muted(
+                "„CO₂-Anteil“ gilt nur für Brennstoffe (Öl, Gas, Fernwärme …), nicht für Strom, \
+                 Wasser oder Müll. „laut Rechnung je Einheit“ nur, wenn die Rechnung den Betrag \
+                 für jede Wohnung einzeln ausweist (z. B. Müll). Einstellen über „⋯“ je Zeile.",
+                self.dark_mode));
 
             if let Some(ct) = pending_save {
                 let _ = self.db.save_cost_type(&ct);

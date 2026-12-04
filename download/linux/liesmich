@@ -1,6 +1,6 @@
 ════════════════════════════════════════════════════════════════════════
 NEBENKOSTENFUX (WINDOWS & LINUX) – LIESMICH / ANLEITUNG
-                          Version 2.1.0
+                          Version 2.1.1
 ════════════════════════════════════════════════════════════════════════
 
 Vielen Dank für dein Interesse an dieser Software!
@@ -37,6 +37,21 @@ Datenordner, Datenbankdatei und Programmdatei heißen weiterhin
 - Übersicht als Startseite, Verlauf (Logbuch), Nachweis erstellter
   Abrechnungen mit Prüfsumme, Jahreswechsel-Assistent
 
+NEU IN VERSION 2.1.1
+- Kostenarten-Tab: Die Häkchen "Heizkosten (CO₂)" und "laut Rechnung
+  je Einheit" liegen jetzt im "⋯"-Menü der Zeile. Ist ein Kennzeichen
+  gesetzt, steht darunter ein kurzer Hinweis ("CO₂-Anteil" bzw.
+  "laut Rechnung je Einheit").
+- "Wärmepumpe: Strom aufteilen…" bietet nur noch passende Kostenarten
+  an: Heizungsseite = Wärmepumpe/Heizstrom/Heizöl/Gas/Fernwärme/
+  Pellets, Warmwasserseite = Wärmepumpen- und Heizstrom-Kostenarten.
+  Frischwasser, Fernwasser, Abwasser, Müll und Grundsteuer erscheinen
+  dort nicht mehr (Ausnahmefälle: "alle Kostenarten anzeigen").
+- Fehler behoben: Beim Übernehmen alter Daten wurde "Fernwasser …"
+  als Brennstoff markiert und bekam einen CO₂-Anteil. Der Nachtrag
+  läuft jetzt einmalig, trifft nur echte Brennstoffnamen und räumt die
+  falsche Markierung beim ersten Start auf.
+
 NEU IN VERSION 2.1.0
 - Brauchwasser-Wärmepumpe und Solarthermie: neue Vorlage "nur
   Warmwasser". Eine einzige Kostenart, wahlweise 100 % nach
@@ -59,14 +74,14 @@ NEU IN VERSION 2.1.0
 2. INSTALLATION
 ------------------------------------------------------------------------
 Windows:
-  Die Datei nebenkosten-2.1.0.exe einfach in einen Ordner deiner Wahl
+  Die Datei nebenkosten-2.1.1.exe einfach in einen Ordner deiner Wahl
   kopieren und starten. Es wird nichts installiert. Beim ersten Start
   legt das Programm unter %APPDATA%\Nebenkosten\ seine Datenbank an
   (sofern keine vorhanden ist).
 
 Linux:
-  chmod +x nebenkosten-2.1.0.AppImage
-  ./nebenkosten-2.1.0.AppImage
+  chmod +x nebenkosten-2.1.1.AppImage
+  ./nebenkosten-2.1.1.AppImage
   Die Daten liegen unter ~/.local/share/Nebenkosten/
 
 Ein vorhandenes Backup (.db oder .zip) lässt sich über

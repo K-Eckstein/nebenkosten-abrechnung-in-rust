@@ -177,12 +177,13 @@ impl App {
             if heating.is_empty() {
                 ui.label(egui::RichText::new(format!(
                     "⚠  Keine als 'Heizkosten (CO₂)' markierte Kostenart hat {} einen Betrag – \
-                     der CO₂-Anteil wird nicht berechnet. Häkchen und Betrag im Tab 'Kostenarten' prüfen.",
+                     der CO₂-Anteil wird nicht berechnet. Kennzeichen ('⋯') und Betrag im Tab \
+                     'Kostenarten' prüfen.",
                     year))
                     .color(theme::WARNING));
             } else {
                 ui.label(theme::muted(format!(
-                    "Verteilt auf: {}  (Häkchen 'Heizkosten (CO₂)' im Tab 'Kostenarten')",
+                    "Verteilt auf: {}  (Kennzeichen 'Heizkosten (CO₂)' im Tab 'Kostenarten', '⋯')",
                     heating.join(", ")), self.dark_mode));
             }
         });

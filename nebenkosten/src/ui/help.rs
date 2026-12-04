@@ -180,7 +180,12 @@ impl App {
                      die du bezahlst. Der Solarertrag taucht nirgends als Kosten auf, er kostet dich ja nichts.", dark);
                 help_section(ui, "Elektrische Wärmepumpe und CO₂",
                     "Strom ist kein Brennstoff im Sinne des CO2KostAufG. Die Vorlagen legen ihre Kostenarten deshalb ohne \
-                     Häkchen 'Heizkosten (CO₂)' an – es entsteht kein CO₂-Anteil. Öl/Gas daneben bekommt ihn wie gewohnt.", dark);
+                     Kennzeichen 'Heizkosten (CO₂)' an – es entsteht kein CO₂-Anteil. Öl/Gas daneben bekommt ihn wie gewohnt.", dark);
+                help_section(ui, "Welche Kostenarten stehen im Dialog 'Strom aufteilen'?",
+                    "Nur die, die zum Strom der Wärmepumpe passen: bei 'Kostenart Heizung' alles, was heizt (Wärmepumpe, \
+                     Heizstrom, Heizöl, Gas, Fernwärme, Pellets), bei 'Kostenart Warmwasser' die Wärmepumpen- und \
+                     Heizstrom-Kostenarten. Frischwasser, Fernwasser, Abwasser, Müll oder Grundsteuer haben mit dem \
+                     Wärmepumpenstrom nichts zu tun und erscheinen nicht – bei Bedarf über 'alle Kostenarten anzeigen'.", dark);
                 help_section(ui, "Mit Wärmemengenzählern (Standard)",
                     "Kostenarten-Tab → 'Vorlage mit Wärmemengenzählern'. Es entstehen zwei Kostenarten \
                      (Heizung und Warmwasser) mit 30 % Fläche / 70 % Verbrauch. Danach 'Strom \
@@ -288,16 +293,17 @@ impl App {
                     "Die Nummer ist nur ein Ordnungskriterium und erscheint als Positionsnummer in der Tabelle; sie beeinflusst die \
                      Berechnung nicht.", dark);
                 help_section(ui, "Betrag laut Rechnung je Einheit",
-                    "Manche Rechnungen kommen pro Wohnung (typisch: Müll, teils Niederschlagswasser, Kabel-TV). Setze bei der \
-                     Kostenart das Häkchen 'laut Rechnung je Einheit' – dann erscheint unter den Beträgen der Block \
-                     'Laut Rechnung – Betrag je Einheit', in dem du je Wohnung den Betrag der eigenen Rechnung einträgst. \
-                     Der Gesamtbetrag ergibt sich aus der Summe; verteilt wird nichts mehr. Auf der Abrechnung steht die \
-                     Zeile als '… (laut Rechnung)'. Eine leere Wohnung mit eigener Rechnung trägt der Vermieter.", dark);
-                help_section(ui, "Häkchen 'Heizkosten (CO₂)'",
-                    "Nur Kostenarten mit diesem Häkchen bekommen den CO₂-Anteil aus dem CO₂-Reiter (Brennstoffe: Öl, Gas, \
-                     Fernwärme, Pellets). Wasser, Müll, Versicherung und Wärmepumpen-Strom bleiben unberührt. Bei den \
-                     vorbelegten Kostenarten 'Heizung' und 'Warmwasser' ist es gesetzt; sonst verteilt sich der CO₂-Betrag \
-                     nicht mehr mehrfach, sondern genau einmal.", dark);
+                    "Manche Rechnungen kommen pro Wohnung (typisch: Müll, teils Niederschlagswasser, Kabel-TV). Öffne in der \
+                     Kostenarten-Zeile den Knopf '⋯' und setze dort 'laut Rechnung je Einheit' – dann erscheint unter den \
+                     Beträgen der Block 'Laut Rechnung – Betrag je Einheit', in dem du je Wohnung den Betrag der eigenen \
+                     Rechnung einträgst. Der Gesamtbetrag ergibt sich aus der Summe; verteilt wird nichts mehr. Auf der \
+                     Abrechnung steht die Zeile als '… (laut Rechnung)'. Eine leere Wohnung mit eigener Rechnung trägt der Vermieter.", dark);
+                help_section(ui, "Kennzeichen 'Heizkosten (CO₂)'",
+                    "Nur Kostenarten mit diesem Kennzeichen (Knopf '⋯' in der Zeile) bekommen den CO₂-Anteil aus dem \
+                     CO₂-Reiter (Brennstoffe: Öl, Gas, Fernwärme, Pellets). Wasser, Müll, Versicherung und \
+                     Wärmepumpen-Strom bleiben unberührt. Bei den vorbelegten Kostenarten 'Heizung' und 'Warmwasser' ist \
+                     es gesetzt; sonst verteilt sich der CO₂-Betrag nicht mehr mehrfach, sondern genau einmal. Steht am \
+                     Zeilenende der Hinweis 'CO₂-Anteil', ist das Kennzeichen aktiv – sonst ist es aus.", dark);
 
                 ui.add_space(4.0);
                 ui.label(egui::RichText::new("Die acht Umlageschlüssel im Detail").strong().color(theme::PRIMARY));

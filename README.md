@@ -1,4 +1,4 @@
-# 🦊 NebenkostenFux 2.1.0 — Nebenkostenabrechnung für Vermieter
+# 🦊 NebenkostenFux 2.1.1 — Nebenkostenabrechnung für Vermieter
 
 Kostenlose, werbefreie Nebenkostenabrechnung für private Vermieter.
 Native Desktop-App für **Windows** und **Linux**, geschrieben in **Rust** (egui/eframe) —
@@ -9,14 +9,14 @@ einfach auf einen USB-Stick kopieren kann.
 
 ![Screenshot](download/linux/6.png)
 
-## 📥 Download (Version 2.1.0)
+## 📥 Download (Version 2.1.1)
 
 Die aktuellen Dateien liegen unter **[Releases](https://github.com/K-Eckstein/nebenkosten-abrechnung-in-rust/releases/latest)**:
 
 | System | Datei | Hinweis |
 |---|---|---|
-| Windows | `nebenkosten-2.1.0.exe` | portabel, keine Installation, kein Setup |
-| Linux | `nebenkosten-2.1.0.AppImage` | vor dem Start `chmod +x` |
+| Windows | `nebenkosten-2.1.1.exe` | portabel, keine Installation, kein Setup |
+| Linux | `nebenkosten-2.1.1.AppImage` | vor dem Start `chmod +x` |
 
 **Quellcode:** der komplette Quelltext liegt im Ordner [`nebenkosten/`](nebenkosten).
 Zusätzlich erzeugt GitHub zu jedem Tag automatisch `zip`/`tar.gz`-Pakete (Source code).
@@ -27,7 +27,25 @@ Screenshots, Anleitung (`liesmich`), Beschreibung und Changelog liegen zusätzli
 - [`download/windows/`](download/windows) — EXE, Screenshots 1–21, liesmich, beschreibung, changelog
 - [`download/linux/`](download/linux) — AppImage, Screenshots 1–21, liesmich, beschreibung, changelog
 
-## 🆕 Neu in 2.1.0
+## 🆕 Neu in 2.1.1
+
+Nachbesserung zu 2.1.0 nach einer Rückmeldung aus der Praxis:
+
+- **Kostenarten-Tab aufgeräumt**: Die Häkchen „Heizkosten (CO₂)" und „laut Rechnung je
+  Einheit" standen an jeder Zeile und sahen aus, als bekäme jede Kostenart CO₂ und eine
+  Rechnung pro Wohnung. Sie liegen jetzt im „⋯"-Menü der Zeile; gesetzte Kennzeichen
+  erscheinen darunter als kurzer Hinweis.
+- **„Wärmepumpe: Strom aufteilen…"** bietet nur noch passende Kostenarten an
+  (Heizung bzw. Warmwasser). Frischwasser, Fernwasser, Abwasser, Müll und Grundsteuer
+  waren dort fehl am Platz; für Ausnahmefälle gibt es „alle Kostenarten anzeigen".
+- **Fehler behoben**: Beim Übernehmen einer Datenbank aus 2.0/1.9.x wurde „Fernwasser …"
+  automatisch als Brennstoff markiert (Suchmuster „fernw") und bekam damit einen
+  CO₂-Anteil. Der Nachtrag trifft jetzt nur echte Brennstoffnamen, läuft einmalig und
+  räumt die falsche Markierung beim ersten Start auf.
+
+Alle Daten bleiben erhalten, `SCHEMA_VERSION` bleibt **2**.
+
+## Was 2.1.0 gebracht hat
 
 - **Brauchwasser-Wärmepumpe / Solarthermie**: neue Vorlage „nur Warmwasser" — eine einzige
   Kostenart, wahlweise **100 % nach Warmwasserzähler** (m³) oder 30 % Fläche / 70 % Zähler.
@@ -46,7 +64,7 @@ Screenshots, Anleitung (`liesmich`), Beschreibung und Changelog liegen zusätzli
 - **0 %** im 2-Schlüssel-Mix erlaubt („100 % nach Zähler"), Wärmemenge 0 beim Aufteilen erlaubt.
 - Datenbank nur ergänzt (`unit_cost_entry`, `cost_type.is_direct`), `SCHEMA_VERSION` bleibt **2**.
 
-Ausführlich: [CHANGELOG.md](CHANGELOG.md) · [RELEASE-NOTES-2.1.0.md](RELEASE-NOTES-2.1.0.md)
+Ausführlich: [CHANGELOG.md](CHANGELOG.md) · [RELEASE-NOTES-2.1.1.md](RELEASE-NOTES-2.1.1.md)
 
 ## ⚠️ Wichtig für Nutzer von 1.9.x (CO₂-Korrektur aus 2.0)
 

@@ -218,6 +218,38 @@ pub fn needs_overwrite_confirm(existing_heating: i64, existing_water: i64) -> bo
     existing_heating != 0 || existing_water != 0
 }
 
+/// Seite der Stromaufteilung, für die eine Kostenart gesucht wird.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WpSeite {
+    Heizung,
+    Warmwasser,
+}
+
+/// Prüft, ob eine Kostenart überhaupt zu einer Seite der Stromaufteilung passt.
+///
+/// In 2.1.0 bot das Auswahlfeld jede Kostenart an – auch Frischwasser,
+/// Fernwasser, Abwasser, Müll oder Grundsteuer. Für Wärmepumpenstrom sind aber
+/// nur Kostenarten sinnvoll, die Heizwärme oder Warmwasser betreffen. Alles
+/// andere bleibt hinter „alle Kostenarten anzeigen“ erreichbar.
+pub fn passt_zur_wp_seite(ct: &CostType, seite: WpSeite) -> bool {
+    let n = ct.name.to_lowercase();
+    // Brennstoff im Sinne des CO2KostAufG heizt Heizung und Warmwasser.
+    if ct.is_heating { return true; }
+    let wp = n.contains("wärmepumpe") || n.contains("waermepumpe")
+        || n.contains("heizstrom") || n.contains("wärmestrom") || n.contains("waermestrom")
+        || n.contains("strom wp") || n.contains("wp strom");
+    let warmwasser = n.contains("warmwasser") || n.contains("brauchwasser");
+    let heizung = n.contains("heiz") || n.contains("fernwärme") || n.contains("fernwaerme")
+        || n.contains("gas") || n.contains("öl") || n.contains("oel")
+        || n.contains("pellets") || n.contains("hackschnitzel") || n.contains("brennstoff");
+    match seite {
+        // Heizungsseite: alles, was heizt – aber keine reine Warmwasserkostenart.
+        WpSeite::Heizung => heizung && !(warmwasser && !n.contains("heizung")),
+        // Warmwasserseite: Wärmepumpen-/Heizstrom und Solarthermie.
+        WpSeite::Warmwasser => wp || n.contains("solarthermie"),
+    }
+}
+
 /// Sucht die beiden Strom-Kostenarten der Wärmepumpe (nach Namensmuster).
 pub fn find_strom_cost_types(types: &[CostType]) -> (Option<i64>, Option<i64>) {
     let find = |needle: &str| types.iter()
@@ -232,6 +264,30 @@ pub fn find_strom_cost_types(types: &[CostType]) -> (Option<i64>, Option<i64>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn ct(name: &str, is_heating: bool) -> CostType {
+        CostType { name: name.to_string(), is_heating, ..Default::default() }
+    }
+
+    #[test]
+    fn wp_auswahl_laesst_wasserkosten_weg() {
+        // Nur Heiz-/Wärmepumpenkostenarten sind plausible Ziele.
+        assert!(passt_zur_wp_seite(&ct("Wärmepumpe Strom – Heizung", false), WpSeite::Heizung));
+        assert!(passt_zur_wp_seite(&ct("Wärmepumpe Strom – Warmwasser", false), WpSeite::Warmwasser));
+        assert!(passt_zur_wp_seite(&ct("Heizöl", true), WpSeite::Heizung));
+        assert!(passt_zur_wp_seite(&ct("Strom Heizraum", false), WpSeite::Heizung));
+        assert!(passt_zur_wp_seite(&ct("Strom WP für Warmwasser EG+", false), WpSeite::Warmwasser));
+        // Reine Warmwasserkostenart taucht auf der Heizungsseite nicht auf.
+        assert!(!passt_zur_wp_seite(&ct("Wärmepumpe Strom – Warmwasser", false), WpSeite::Heizung));
+        // Nicht plausible Kostenarten tauchen nicht auf.
+        for n in ["Fernwasser gesamt", "Abwasser Warmwasser", "Warmwasser (Frischwasser)",
+                  "Fernwasser Zählergebühr", "Müll 1.OG", "Grundsteuer gesamt",
+                  "Feuerversicherung Mietshaus", "Allgemeinstrom"]
+        {
+            assert!(!passt_zur_wp_seite(&ct(n, false), WpSeite::Heizung), "Heizung: {}", n);
+            assert!(!passt_zur_wp_seite(&ct(n, false), WpSeite::Warmwasser), "Warmwasser: {}", n);
+        }
+    }
 
     #[test]
     fn aufteilung_nach_kwh_summiert_exakt() {

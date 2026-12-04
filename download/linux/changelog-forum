@@ -1,11 +1,9 @@
-Version 2.1.0 (04.12.2026) – Update, Daten bleiben erhalten
+Version 2.1.1 (04.12.2026) – Nachbesserung, Daten bleiben erhalten
 
-♨ Brauchwasser-Wärmepumpe / Solarthermie: neue Vorlage „nur Warmwasser“ – eine Kostenart, wahlweise 100 % nach Warmwasserzähler oder 30 % Fläche / 70 % Zähler. Der Strom wird nicht mehr in Heizung + Warmwasser geteilt, wenn die Anlage nur Warmwasser macht.
+🧹 Kostenarten-Tab: Die zwei Häkchen „Heizkosten (CO₂)“ und „laut Rechnung je Einheit“ standen an jeder Zeile und sahen aus, als bekäme jede Kostenart beides. Sie liegen jetzt im „⋯“-Menü je Zeile; gesetzte Kennzeichen erscheinen als kurzer Hinweis.
 
-🧾 Müll laut Rechnung: Häkchen „laut Rechnung je Einheit“ bei der Kostenart, dann Betrag pro Wohnung eintragen. Nichts wird mehr verteilt, die Zeile heißt „Müll (laut Rechnung)“.
+🔧 „Wärmepumpe: Strom aufteilen…“ bietet nur noch passende Kostenarten an: auf der Heizungsseite alles, was heizt (Wärmepumpe, Heizstrom, Heizöl, Gas, Fernwärme, Pellets), auf der Warmwasserseite die Wärmepumpen-/Heizstrom-Kostenarten. Frischwasser, Fernwasser, Abwasser, Müll und Grundsteuer waren dort fehl am Platz – für Sonderfälle gibt es „alle Kostenarten anzeigen“.
 
-🐞 CO₂-Fehler behoben: Der CO₂-Anteil wurde bisher je Kostenart mit Zählerschlüssel erneut berechnet (Heizung + Warmwasser + Wasser = 2- bis 3-fach). Jetzt zählt das Häkchen „Heizkosten (CO₂)“; bestehende Heizkosten werden automatisch nachgetragen.
+🐞 Fehler behoben: „Fernwasser …“ wurde beim Übernehmen alter Daten automatisch als Brennstoff markiert und bekam dadurch einen CO₂-Anteil. Der Nachtrag läuft jetzt einmalig, trifft nur echte Brennstoffnamen und räumt die falsche Markierung beim ersten Start auf.
 
-🔢 0 % im 2-Schlüssel-Mix erlaubt (100 % nach Zähler), Wärmemenge 0 beim Aufteilen erlaubt.
-
-Datenbank nur ergänzt – 2.0 und 1.9.2 öffnen die Datei weiterhin.
+Datenbank nur ergänzt – 2.1.0, 2.0 und 1.9.2 öffnen die Datei weiterhin.

@@ -1,4 +1,4 @@
-🦊 NebenkostenFux v2.1.0 – Kostenlos, werbefrei und ohne Cloud-Zwang (Windows & Linux)
+🦊 NebenkostenFux v2.1.1 – Kostenlos, werbefrei und ohne Cloud-Zwang (Windows & Linux)
 
 Hallo liebe Vermieter-Community,
 
@@ -8,7 +8,15 @@ Deshalb habe ich meine eigene Software entwickelt, die genau das macht, was ein 
 
 WICHTIG VORWEG: Alle Daten bleiben erhalten. Die neue Version benutzt dieselbe Datenbank wie 2.0 und 1.9.2, nichts muss neu eingegeben werden. Auch Datenordner und Programmdatei heißen weiterhin „nebenkosten" – nur der Name im Programm ist anders.
 
-Das ist in Version 2.1 neu:
+Das ist in Version 2.1.1 neu:
+
+🧹 Aufgeräumte Kostenarten-Zeile: Die zwei Häkchen „Heizkosten (CO₂)“ und „laut Rechnung je Einheit“ standen bisher an jeder Zeile und sahen aus, als bekäme jede Kostenart einen CO₂-Anteil und eine eigene Rechnung pro Wohnung. Beides liegt jetzt im „⋯“-Menü der Zeile; ist ein Kennzeichen gesetzt, steht darunter ein kurzer Hinweis.
+
+🔧 „Wärmepumpe: Strom aufteilen…“ bietet nur noch passende Kostenarten an: auf der Heizungsseite alles, was heizt (Wärmepumpe, Heizstrom, Heizöl, Gas, Fernwärme, Pellets), auf der Warmwasserseite die Wärmepumpen-/Heizstrom-Kostenarten. Frischwasser, Fernwasser, Abwasser, Müll und Grundsteuer haben dort nichts zu suchen – für Sonderfälle gibt es den Schalter „alle Kostenarten anzeigen“.
+
+🐞 Fehlerbehebung: Beim Übernehmen einer Datenbank aus 2.0/1.9.x wurde „Fernwasser …“ automatisch als Brennstoff markiert (die Suche nach „Fernwärme“ traf auch „Fernwasser“) und bekam dadurch einen CO₂-Anteil. Der Nachtrag läuft jetzt einmalig, trifft nur echte Brennstoffnamen und räumt die falsche Markierung beim ersten Start auf.
+
+Das war in Version 2.1.0 neu:
 
 ♨ Brauchwasser-Wärmepumpe und Solarthermie: Eine Wärmepumpe, die nur Warmwasser macht (typisch bei alter Öl-/Gasheizung, oft mit Solarthermie auf dem Dach), wird jetzt richtig abgerechnet. Neue Vorlage „nur Warmwasser": EINE Kostenart, wahlweise 100 % nach Warmwasserzähler (jede Wohnung zahlt ihre m³) oder 30 % Fläche / 70 % Zähler nach HeizkostenV. Der Strom wird nicht mehr in Heizung und Warmwasser gezwungen, wenn es gar keine Heizwärme aus der Anlage gibt. Bei Solarthermie trägt man einfach nur den Reststrom ein, den die Wärmepumpe wirklich verbraucht hat.
 

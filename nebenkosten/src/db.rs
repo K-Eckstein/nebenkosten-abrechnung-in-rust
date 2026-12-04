@@ -167,12 +167,33 @@ impl Db {
         // 2.1: CO2 gilt nur fuer Brennstoff-Kostenarten. Bisher wurde das aus dem
         // Verteilerschluessel geraten (jeder Zaehler-Schluessel = Heizkosten),
         // dadurch bekamen auch Wasser und Waermepumpen-Strom einen CO2-Block.
-        // Fuer bestehende Datenbanken die bisher sichtbaren Heizkosten nachtragen.
-        let _ = self.conn.execute(
-            "UPDATE cost_type SET is_heating = 1
-               WHERE is_heating = 0 AND allocation_key IN ('consumption','custom_split','area')
-                 AND (lower(name) LIKE '%heiz%' OR lower(name) LIKE '%brennstoff%'
-                      OR lower(name) LIKE '%fernw%' OR lower(name) LIKE '%pellet%')", []);
+        //
+        // Der Nachtrag laeuft genau EINMAL (Merker in config): frueher lief er bei
+        // jedem Start und haette ein von Hand entferntes Kennzeichen immer wieder
+        // gesetzt. Nur klare Brennstoff-Namen - das alte Muster '%fernw%' traf
+        // auch „Fernwasser“, solche Fehlmarkierungen aus 2.1.0 werden entfernt.
+        let nachtrag_erledigt: bool = self.conn.query_row(
+            "SELECT 1 FROM config WHERE key = 'co2_nachtrag' AND value = '2.1.1'", [],
+            |_| Ok(true)).unwrap_or(false);
+        if !nachtrag_erledigt {
+            let _ = self.conn.execute(
+                "UPDATE cost_type SET is_heating = 0
+                   WHERE is_heating = 1
+                     AND lower(name) LIKE '%wasser%'
+                     AND lower(name) NOT LIKE '%heiz%'
+                     AND lower(name) NOT LIKE '%wärmepumpe%' AND lower(name) NOT LIKE '%waermepumpe%'", []);
+            let _ = self.conn.execute(
+                "UPDATE cost_type SET is_heating = 1
+                   WHERE is_heating = 0 AND allocation_key IN ('consumption','custom_split','area')
+                     AND (lower(name) LIKE '%heizung%' OR lower(name) LIKE '%heizkosten%'
+                          OR lower(name) LIKE '%heizöl%'  OR lower(name) LIKE '%heizoel%'
+                          OR lower(name) LIKE '%heizkessel%' OR lower(name) LIKE '%heizstrom%'
+                          OR lower(name) LIKE '%brennstoff%'
+                          OR lower(name) LIKE '%fernwärm%' OR lower(name) LIKE '%fernwaerm%'
+                          OR lower(name) LIKE '%pellet%' OR lower(name) LIKE '%hackschnitzel%')", []);
+            let _ = self.conn.execute(
+                "INSERT OR REPLACE INTO config (key, value) VALUES ('co2_nachtrag', '2.1.1')", []);
+        }
         self.conn.execute_batch(r#"
             CREATE TABLE IF NOT EXISTS co2_data (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1563,6 +1584,91 @@ mod tests {
         assert_eq!(v, 2);
 
         let _ = std::fs::remove_file(&path);
+    }
+
+    /// 2.1: Der CO₂-Nachtrag beim Umstieg darf nur Brennstoffe treffen und
+    /// laeuft nur einmal – ein vom Nutzer entferntes Haekchen bleibt entfernt.
+    #[test]
+    fn co2_nachtrag_trifft_nur_brennstoffe() {
+        let name = format!("nk_co2_{}_{}.db", std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos());
+        let p = std::env::temp_dir().join(name);
+
+        // 2.0-Stand: cost_type ohne is_direct, CO2 bisher aus dem Schluessel geraten.
+        {
+            let conn = Connection::open(&p).unwrap();
+            conn.execute_batch(r#"
+                CREATE TABLE cost_type (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL, betrkv_number INTEGER NOT NULL DEFAULT 0,
+                    allocation_key TEXT NOT NULL DEFAULT 'area',
+                    is_heating INTEGER NOT NULL DEFAULT 0,
+                    heating_share_pct INTEGER NOT NULL DEFAULT 30
+                );
+                INSERT INTO cost_type (name, allocation_key) VALUES ('Heizung', 'area');
+                INSERT INTO cost_type (name, allocation_key) VALUES ('Heizöl', 'consumption');
+                INSERT INTO cost_type (name, allocation_key) VALUES ('Fernwärme', 'consumption');
+                INSERT INTO cost_type (name, allocation_key) VALUES ('Fernwasser gesamt', 'consumption');
+                INSERT INTO cost_type (name, allocation_key) VALUES ('Warmwasser (Frischwasser)', 'consumption');
+            "#).unwrap();
+        }
+
+        let db = Db::open(p.to_str().unwrap()).unwrap();
+        let typen = db.list_cost_types().unwrap();
+        let flag = |n: &str| typen.iter().find(|c| c.name == n).unwrap().is_heating;
+        assert!(flag("Heizung"));
+        assert!(flag("Heizöl"));
+        assert!(flag("Fernwärme"));
+        assert!(!flag("Fernwasser gesamt"), "Fernwasser ist kein Brennstoff");
+        assert!(!flag("Warmwasser (Frischwasser)"));
+
+        // Haekchen entfernen -> bleibt nach dem naechsten Start entfernt.
+        let mut ct = typen.into_iter().find(|c| c.name == "Heizung").unwrap();
+        ct.is_heating = false;
+        db.save_cost_type(&ct).unwrap();
+        drop(db);
+        let db = Db::open(p.to_str().unwrap()).unwrap();
+        let nachher = db.list_cost_types().unwrap();
+        assert!(!nachher.iter().find(|c| c.name == "Heizung").unwrap().is_heating);
+
+        drop(db);
+        let _ = std::fs::remove_file(&p);
+    }
+
+    /// 2.1.0 hatte „Fernwasser“ faelschlich als Brennstoff markiert – 2.1.1
+    /// raeumt das einmalig auf.
+    #[test]
+    fn co2_nachtrag_raeumt_falsche_markierung() {
+        let name = format!("nk_co2b_{}_{}.db", std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos());
+        let p = std::env::temp_dir().join(name);
+        {
+            let conn = Connection::open(&p).unwrap();
+            conn.execute_batch(r#"
+                CREATE TABLE cost_type (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL, betrkv_number INTEGER NOT NULL DEFAULT 0,
+                    allocation_key TEXT NOT NULL DEFAULT 'area',
+                    is_heating INTEGER NOT NULL DEFAULT 0,
+                    heating_share_pct INTEGER NOT NULL DEFAULT 30,
+                    is_direct INTEGER NOT NULL DEFAULT 0
+                );
+                INSERT INTO cost_type (name, allocation_key, is_heating)
+                    VALUES ('Fernwasser gesamt', 'consumption', 1);
+                INSERT INTO cost_type (name, allocation_key, is_heating)
+                    VALUES ('Heizung', 'area', 0);
+                INSERT INTO cost_type (name, allocation_key, is_heating)
+                    VALUES ('Wärmepumpe Strom – Warmwasser', 'area', 0);
+            "#).unwrap();
+        }
+        let db = Db::open(p.to_str().unwrap()).unwrap();
+        let typen = db.list_cost_types().unwrap();
+        let flag = |n: &str| typen.iter().find(|c| c.name == n).unwrap().is_heating;
+        assert!(!flag("Fernwasser gesamt"), "Fehlmarkierung muss weg sein");
+        assert!(flag("Heizung"));
+        assert!(!flag("Wärmepumpe Strom – Warmwasser"));
+        drop(db);
+        let _ = std::fs::remove_file(&p);
     }
 
     /// 2.0: Die Schluessel fuer den Unterstuetzungshinweis sind rein additiv.

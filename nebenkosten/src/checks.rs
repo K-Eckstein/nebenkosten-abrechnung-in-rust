@@ -256,7 +256,7 @@ pub fn run(db: &Db, property_id: i64, year: i32) -> (Vec<CheckItem>, Summary) {
             detail: if marked.is_empty() {
                 "CO₂-Daten sind erfasst, aber keine Kostenart ist als 'Heizkosten (CO₂)' \
                  markiert – der CO₂-Anteil wird nirgends berechnet. Im Tab 'Kostenarten' \
-                 das Häkchen bei der Heizung/Warmwasser-Kostenart setzen."
+                 beim '⋯' der Heizung/Warmwasser-Kostenart das Kennzeichen setzen."
                     .into()
             } else if mit_betrag.is_empty() {
                 format!("Markiert: {} – für {} ist noch kein Betrag gebucht",
