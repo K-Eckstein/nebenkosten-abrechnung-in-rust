@@ -60,5 +60,5 @@ Die Programme sind nicht signiert. Bitte nach dem Download vergleichen:
 
 ```
 1867afe1d10f1bc4369b22a7479ae838c2dd215005d810332a9a4487c8c8ce2a  nebenkosten-2.1.1.exe
-87ddc939c8fa6f4d1dac3e27baa1c9ceabb963fc5b15f5fad384e8aa9d2b9414  nebenkosten-2.1.1.AppImage
+50674252ea823adc2815d51597605f7386bb8e876df57b552db3472fb25418a9  nebenkosten-2.1.1.AppImage
 ```
