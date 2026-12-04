@@ -1,97 +1,11 @@
-Was ist neu in NebenkostenFux 2.0?
+Version 2.1.0 (04.12.2026) – Update, Daten bleiben erhalten
 
-Hallo zusammen,
+♨ Brauchwasser-Wärmepumpe / Solarthermie: neue Vorlage „nur Warmwasser“ – eine Kostenart, wahlweise 100 % nach Warmwasserzähler oder 30 % Fläche / 70 % Zähler. Der Strom wird nicht mehr in Heizung + Warmwasser geteilt, wenn die Anlage nur Warmwasser macht.
 
-es ist wieder soweit – Version 2.0 ist fertig. Diesmal geht es weniger um neue
-Rechenfunktionen als um Übersicht und Nachvollziehbarkeit. Wichtig vorweg:
-Alle Daten bleiben erhalten, die Datenbank wird nur ergänzt. Nichts muss neu
-eingegeben werden.
+🧾 Müll laut Rechnung: Häkchen „laut Rechnung je Einheit“ bei der Kostenart, dann Betrag pro Wohnung eintragen. Nichts wird mehr verteilt, die Zeile heißt „Müll (laut Rechnung)“.
 
-🐞 Fehlerbehebung: CO₂-Einstufung
-Die CO₂-Stufe wurde in der Abrechnung mit der Fläche der einzelnen Wohnung
-gerechnet, im Reiter "CO₂-Aufteilung" dagegen mit dem Gebäude. Ergebnis: In
-der Abrechnung stand fast immer Stufe 10 mit 95 % Vermieteranteil, im Reiter
-ein anderer Wert. Maßgeblich ist nach § 5 CO2KostAufG der spezifische Ausstoß
-des Gebäudes – jetzt rechnen Reiter, Abrechnung, PDF und Excel gleich, mit
-einer Einstufung für alle Wohnungen. Dazu kommt der Hinweis, dass bei
-Ölheizung 0,26640 (bzw. 0,2968 brutto) als Emissionsfaktor gehört.
+🐞 CO₂-Fehler behoben: Der CO₂-Anteil wurde bisher je Kostenart mit Zählerschlüssel erneut berechnet (Heizung + Warmwasser + Wasser = 2- bis 3-fach). Jetzt zählt das Häkchen „Heizkosten (CO₂)“; bestehende Heizkosten werden automatisch nachgetragen.
 
-📊 Übersicht als Startseite
-Das Programm startet jetzt mit einem Dashboard: Objekte, Kosten (mit Mieteranteil),
-Mieter-Saldo und überfällige Fristen auf einen Blick, darunter eine Kachel pro Objekt mit
-farbigem Status (grün = erledigt, gelb = offen, rot = überfällig). Ein Klick
-öffnet das Objekt, der Haken "nur Handlungsbedarf" blendet alles Unauffällige
-aus.
+🔢 0 % im 2-Schlüssel-Mix erlaubt (100 % nach Zähler), Wärmemenge 0 beim Aufteilen erlaubt.
 
-🧭 Erste-Schritte-Checkliste
-Genau für die Frage "wo fange ich an?": sieben Schritte vom Objekt bis zum PDF,
-Fortschritt direkt aus den eingegebenen Daten. Verschwindet, wenn alles steht.
-
-⚖ Liquidität
-Vorauszahlungen gegen tatsächliche Kosten pro Objekt, mit Balken und Saldo.
-Negativ heißt: du hast vorfinanziert. (Das Programm kennt keine Zahlungseingänge,
-deshalb "vereinbarte" Vorauszahlungen.)
-
-Neu: die Spalte "davon Mieter". Sie zeigt, welcher Teil der Kosten auf die Mieter
-umlagefähig ist – der Rest (Leerstand, nicht vermietete Flächen wie
-Wirtschaftsgebäude, nicht umlagefähige Kosten, CO₂-Vermieteranteil) bleibt beim
-Vermieter. Die Kachel "Mieter-Saldo" sagt dir damit direkt, ob du Geld auszahlst
-oder Nachzahlungen bekommst – dieselbe Zahl wie in der Abrechnung.
-
-📄 Nachweis erstellter Abrechnungen
-Jeder PDF- oder ZIP-Export wird mit Datum und Prüfsumme festgehalten. Jahre
-später lässt sich genau das damals versendete Ergebnis wieder ansehen und erneut
-drucken – auch wenn Belege oder Zählerstände inzwischen korrigiert wurden.
-
-📜 Verlauf
-Automatisches Logbuch: wann wurde welcher Betrag von alt auf neu geändert.
-Nur für dich sichtbar, nicht auf PDFs, nicht bearbeitbar.
-
-🔄 Jahreswechsel-Assistent
-Übernimmt Kostenbeträge, Vorauszahlungen (wahlweise mit Vorschlag) und
-Zählerstände ins neue Jahr – mit Protokoll. Vorhandene Einträge werden nie
-überschrieben.
-
-💶 Excel-Export
-Zusätzlich zum CSV-Export: eine Arbeitsmappe pro Objekt und Jahr mit vier
-Blättern, Beträge als echte Zahlen mit deutschem Format – Excel kann rechnen.
-
-♨ Wärmepumpe
-Der häufigste Fragepunkt der letzten Wochen: Eine Wärmepumpe hat einen
-Stromzähler, erzeugt aber Heizwärme UND Warmwasser – beides muss getrennt
-abgerechnet werden. Dafür gibt es jetzt eine Vorlage (mit Wärmemengenzählern
-30/70, ohne Zähler nach Wohnfläche) und einen Helfer, der den einen Strombetrag
-aufteilt, mit Kontrollsumme. Beispiel: 12.000 kWh Heizung + 3.000 kWh
-Warmwasser bei 1.500 € Strom = 1.200 € Heizung + 300 € Warmwasser.
-
-🔁 Teilabrechnung bei Mieterwechsel
-Zieht mitten im Jahr ein neuer Mieter ein, ist das jetzt kein Sonderfall mehr: Jeder Mieter
-bekommt seine eigene Abrechnung, Kosten und Vorauszahlung werden nach Belegungstagen geteilt
-(tagesgenau statt monatsweise), der Leerstandsanteil bleibt beim Vermieter. Vorauszahlungen
-lassen sich pro Mieter einzeln eintragen, das PDF nennt den Abrechnungszeitraum, und das
-Vorauszahlungs-Schreiben rechnet die Monatsrate auf die tatsächlich belegten Monate.
-
-🧩 Und sonst
-Neuer Anzeigename (NebenkostenFux), neues Programm-Icon (auch unter Windows in
-der EXE), Hilfe um fünf Abschnitte erweitert. Die Verteilerschlüssel (BetrKV,
-HeizkostenV, CO₂) sind unverändert; neu ist die tagegenaue Aufteilung bei
-unterjähriger Miete. Bei ganzjähriger Miete kommen exakt dieselben Beträge heraus
-wie bisher.
-
-💚 Unterstützen
-Nach einer erfolgreichen Abrechnung erscheint einmalig ein dezenter Hinweis:
-Erfahrung schreiben, kurzes Danke oder Kaffeekasse. Er blockiert nichts und
-lässt sich mit einem Klick dauerhaft ausblenden (wieder einschaltbar in den
-Einstellungen). Alles bleibt kostenlos – ein Abo gibt es nicht.
-
-ℹ️ Über-Dialog und Lizenz
-Über die Zeile unten links (oder Einstellungen → Über) gibt es jetzt einen
-Über-Dialog mit Version, Autor, Lizenz und Quellcode-Link. Das Programm steht
-unter der AGPL-3.0: Nutzung frei, auch gewerblich – wer es weitergibt oder als
-Netz-Dienst anbietet, muss den Quellcode offenlegen. Die Hilfe enthält dazu
-klare Hinweise zu Haftung und Nutzung (keine Rechts- oder Steuerberatung).
-
-Download wie immer kostenlos, und wenn es dir Zeit spart, freue ich mich über
-einen Erfahrungsbericht oder einen Beitrag in die Kaffeekasse.
-
-Viele Grüße
+Datenbank nur ergänzt – 2.0 und 1.9.2 öffnen die Datei weiterhin.

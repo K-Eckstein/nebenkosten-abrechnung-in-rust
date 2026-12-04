@@ -236,6 +236,15 @@ impl App {
     /// anklicken lassen. In Release-Builds existiert die Funktion nicht.
     #[cfg(debug_assertions)]
     fn debug_open_dialog(&mut self) {
+        // Fuer Screenshots: Abrechnung vorberechnen, damit die Tabelle im
+        // Bild erscheint (Klick auf 'Berechnen' laesst sich nicht skripten).
+        if std::env::var("NEBENKOSTEN_DEBUG_CALC").is_ok() {
+            if let Some(pid) = self.selected_property {
+                self.statements = crate::calc::calculate(&self.db, pid, self.year);
+                self.maybe_show_support_hint(pid, self.year);
+                self.tab = Tab::Billing;
+            }
+        }
         let Ok(was) = std::env::var("NEBENKOSTEN_DEBUG_DIALOG") else { return; };
         match was.as_str() {
             "wp" => {
@@ -254,16 +263,16 @@ impl App {
             "snapshot" => {
                 self.tab = Tab::Billing;
                 if let Some(pid) = self.selected_property {
-                    // Fuer Screenshots: liegt noch kein Nachweis vor, wird er
-                    // einmal erzeugt (nur Debug-Build).
+                    // Fuer Screenshots: liegt fuer das Jahr noch kein Nachweis
+                    // vor, wird er einmal erzeugt (nur Debug-Build).
                     let mut snaps = self.db.list_billing_snapshots(pid, None);
-                    if snaps.is_empty() {
+                    self.statements = crate::calc::calculate(&self.db, pid, self.year);
+                    if self.db.list_billing_snapshots(pid, Some(self.year)).is_empty() {
                         if let Some(prop) = self.current_property().cloned() {
                             let stmts = crate::calc::calculate(&self.db, pid, self.year);
                             if !stmts.is_empty() {
                                 let _ = crate::snapshot::store(&self.db, &prop, &stmts,
                                     self.year, "all", None, "Schnellabrechnung: alle Mieter");
-                                self.statements = stmts;
                                 snaps = self.db.list_billing_snapshots(pid, None);
                             }
                         }

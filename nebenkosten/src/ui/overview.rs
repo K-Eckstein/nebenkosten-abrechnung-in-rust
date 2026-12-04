@@ -703,7 +703,7 @@ impl App {
                 crate::waermepumpe::SplitMode::ByPercent => {
                     ui.horizontal(|ui| {
                         ui.label(egui::RichText::new("Anteil Heizung (%):").color(theme::TEXT));
-                        ui.add(egui::DragValue::new(&mut d.pct_heating).speed(1.0).range(1.0..=99.0));
+                        ui.add(egui::DragValue::new(&mut d.pct_heating).speed(1.0).range(0.0..=100.0));
                         ui.label(theme::muted(
                         format!("Warmwasser: {:.0} %", 100.0 - d.pct_heating).replace('.', ","),
                         dark));

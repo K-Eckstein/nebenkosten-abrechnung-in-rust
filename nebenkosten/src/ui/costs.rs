@@ -33,19 +33,31 @@ impl App {
                             .selected_text(self.editing_cost_type.allocation_key.label())
                             .show_ui(ui, |ui| {
                                 for k in AllocationKey::all() {
-                                    ui.selectable_value(
+                                    if ui.selectable_value(
                                         &mut self.editing_cost_type.allocation_key, k, k.label(),
-                                    ).on_hover_text(k.hint());
+                                    ).on_hover_text(k.hint()).changed()
+                                    {
+                                        if k == AllocationKey::CustomSplit && self.editing_cost_type.share_pct == 0 {
+                                            self.editing_cost_type.share_pct = 30;
+                                            self.editing_cost_type.is_heating = true;
+                                        }
+                                    }
                                 }
                             });
                         ui.end_row();
                     });
 
+                    ui.add_space(4.0);
+                    ui.checkbox(&mut self.editing_cost_type.is_heating,
+                        "Brennstoffkosten – CO₂-Anteil berechnen (Heizung/Warmwasser aus Öl, Gas, Fernwärme)");
+                    ui.checkbox(&mut self.editing_cost_type.direct_invoice,
+                        "Betrag laut Rechnung je Einheit (z. B. Müll – eine Rechnung pro Wohnung)");
+
                     if self.editing_cost_type.allocation_key == AllocationKey::CustomSplit {
                         ui.add_space(4.0);
                         egui::Grid::new("new_split").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {
                             ui.label("Anteil Schlüssel A (%):");
-                            ui.add(egui::DragValue::new(&mut self.editing_cost_type.share_pct).range(1..=100)); ui.end_row();
+                            ui.add(egui::DragValue::new(&mut self.editing_cost_type.share_pct).range(0..=100)); ui.end_row();
                             ui.label("Schlüssel A:");
                             egui::ComboBox::from_id_salt("new_a").width(280.0)
                                 .selected_text(self.editing_cost_type.split_key_a.label())
@@ -81,7 +93,9 @@ impl App {
                     ui.add_space(8.0);
                     ui.horizontal(|ui| {
                         if ui.add(theme::primary_button("💾 Kostenart speichern")).clicked() {
-                            if self.editing_cost_type.share_pct == 0 { self.editing_cost_type.share_pct = 30; }
+                            if self.editing_cost_type.allocation_key != AllocationKey::CustomSplit {
+                                self.editing_cost_type.share_pct = 0;
+                            }
                             match self.db.save_cost_type(&self.editing_cost_type) {
                                 Ok(_) => {
                                     self.reload_cost_types();
@@ -108,7 +122,15 @@ impl App {
                 .id_salt("wp_card")
                 .show(ui, |ui| {
                     ui.label(theme::muted(
-                        "Eine Wärmepumpe hat meist einen Stromzähler, erzeugt aber Heizwärme und                          Warmwasser. Beides muss getrennt abgerechnet werden (HeizkostenV). Die                          Vorlage legt die zwei Strom-Kostenarten an, der Helfer teilt den einen                          Strombetrag danach auf.", self.dark_mode));
+                        "Eine Wärmepumpe hat meist einen Stromzähler. Versorgt sie das ganze Haus mit Wärme \
+                         und Warmwasser, müssen beide getrennt abgerechnet werden (HeizkostenV). Eine \
+                         Brauchwasser-Wärmepumpe (oder eine Anlage mit Solarthermie) erwärmt dagegen nur das \
+                         Warmwasser – dann bitte NICHT teilen, sondern alles auf eine Kostenart buchen.",
+                        self.dark_mode));
+                    ui.add_space(4.0);
+                    ui.label(theme::muted(
+                        "Erster Fall: Vorlage mit/ohne Zähler und danach 'Strom aufteilen…'. \
+                         Zweiter Fall: Vorlage 'nur Warmwasser' (rechts).", self.dark_mode));
                     ui.add_space(6.0);
 
                     let id = egui::Id::new("wp_with_water");
@@ -148,6 +170,41 @@ impl App {
                                 Err(e) => self.set_error(e),
                             }
                         }
+                        if ui.add(theme::ghost_button(
+                            "nur Warmwasser: 100 % über Warmwasserzähler",
+                            self.dark_mode)).on_hover_text(
+                            "Brauchwasser-Wärmepumpe oder Solarthermie: der Strom ist vollständig Warmwasser, \
+                             Verteilung nach den m³-Zählern der Wohnungen. Kein CO₂-Anteil (Strom ist kein Brennstoff).")
+                            .clicked()
+                        {
+                            match crate::waermepumpe::create_hotwater_template(&self.db, true, with_water) {
+                                Ok(r) => {
+                                    self.reload_cost_types();
+                                    self.set_status(format!(
+                                        "Vorlage 'nur Warmwasser': {} angelegt, {} schon vorhanden.\n\
+                                         Betrag im Block 'Beträge' eintragen, Zählerstände im Tab 'Verbrauch'.",
+                                        r.created.len(), r.skipped.len()));
+                                }
+                                Err(e) => self.set_error(e),
+                            }
+                        }
+                        if ui.add(theme::ghost_button(
+                            "nur Warmwasser: 30 % Fläche / 70 % Zähler",
+                            self.dark_mode)).on_hover_text(
+                            "Wie oben, aber nach HeizkostenV § 9 aufgeteilt: 30 % nach Wohnfläche, \
+                             70 % nach Warmwasserzähler. Ebenfalls ohne CO₂-Anteil.")
+                            .clicked()
+                        {
+                            match crate::waermepumpe::create_hotwater_template(&self.db, false, with_water) {
+                                Ok(r) => {
+                                    self.reload_cost_types();
+                                    self.set_status(format!(
+                                        "Vorlage 'nur Warmwasser (30/70)': {} angelegt, {} schon vorhanden.",
+                                        r.created.len(), r.skipped.len()));
+                                }
+                                Err(e) => self.set_error(e),
+                            }
+                        }
                         if ui.add(theme::success_button("Strom aufteilen…")).clicked() {
                             self.reload_cost_types();
                             let (h, w) = crate::waermepumpe::find_strom_cost_types(&self.cost_types);
@@ -156,7 +213,8 @@ impl App {
                     });
                     ui.add_space(4.0);
                     ui.label(theme::muted(
-                        "Die Wasserkosten (Frischwasser, Abwasser) sind eigene Rechnungen mit                          eigenem m³-Zähler – sie haben mit der Stromaufteilung nichts zu tun.",
+                        "Die Wasserkosten (Frischwasser, Abwasser) sind eigene Rechnungen mit eigenem \
+                         m³-Zähler – sie haben mit der Stromaufteilung nichts zu tun.",
                         self.dark_mode));
                 });
         });
@@ -208,6 +266,7 @@ impl App {
                                     local_change = true;
                                     if k == AllocationKey::CustomSplit && ct.share_pct == 0 {
                                         ct.share_pct = 30;
+                                        ct.is_heating = true;
                                     }
                                 }
                             }
@@ -227,7 +286,7 @@ impl App {
                         ui.add_space(30.0);
                         ui.label("Anteil A:");
                         if ui.add(egui::DragValue::new(&mut ct.share_pct)
-                            .range(1..=100)
+                            .range(0..=100)
                             .suffix(" %")
                             .speed(1.0)
                         ).changed() { changed = true; }
@@ -283,6 +342,25 @@ impl App {
                     });
                 }
 
+                // 2.1: Brennstoff-/CO₂-Kennzeichen und Betrag laut Rechnung.
+                ui.horizontal(|ui| {
+                    ui.add_space(30.0);
+                    if ui.checkbox(&mut ct.is_heating, "Heizkosten (CO₂)")
+                        .on_hover_text("Bekommt den CO₂-Anteil aus dem Reiter 'CO₂-Aufteilung'. \
+                                       Nur für Brennstoffe (Öl, Gas, Fernwärme …) – nicht für Strom, Wasser, Müll.")
+                        .changed()
+                    {
+                        changed = true;
+                    }
+                    if ui.checkbox(&mut ct.direct_invoice, "laut Rechnung je Einheit")
+                        .on_hover_text("Betrag steht für jede Wohnung einzeln in der Rechnung (z. B. Müll). \
+                                       Die Beträge werden unten im Block 'Laut Rechnung' eingetragen.")
+                        .changed()
+                    {
+                        changed = true;
+                    }
+                });
+
                 if changed { pending_save = Some(ct); }
                 ui.separator();
             }
@@ -301,19 +379,25 @@ impl App {
             theme::section_title(ui, "💵", &format!("Beträge {} (ganzjährig)", year), self.dark_mode);
             ui.label(theme::muted("Teiljahre werden bei der Abrechnung monatsgenau verteilt.", self.dark_mode));
             ui.separator();
-            let types: Vec<(i64, String, String)> = self.cost_types.iter()
-                .map(|c| (c.id, c.name.clone(), c.split_description())).collect();
+            let types: Vec<(i64, String, String, bool)> = self.cost_types.iter()
+                .map(|c| (c.id, c.name.clone(), c.split_description(), c.direct_invoice)).collect();
             let db = &self.db;
             let mut saves: Vec<(i64, i64)> = Vec::new();
             egui::Grid::new("cost_amounts").striped(true).num_columns(3).spacing([12.0, 6.0]).show(ui, |ui| {
                 ui.strong("Kostenart"); ui.strong("Betrag (EUR)"); ui.strong("Verteilung");
                 ui.end_row();
-                for (ct_id, name, desc) in &types {
+                for (ct_id, name, desc, direct) in &types {
                     ui.label(name);
-                    let mut v = db.cost_entry(pid, *ct_id, year) as f64 / 100.0;
-                    let resp = ui.add(theme::drag_float(&mut v).speed(0.5).range(0.0..=10_000_000.0));
-                    if resp.changed() || resp.lost_focus() {
-                        saves.push((*ct_id, (v * 100.0).round() as i64));
+                    if *direct {
+                        // Betrag ergibt sich aus den Einzelbeträgen der Einheiten.
+                        let sum = db.unit_cost_sum(pid, *ct_id, year);
+                        ui.label(theme::muted(format!("{} (aus Einzelbeträgen)", crate::models::euro(sum)), self.dark_mode));
+                    } else {
+                        let mut v = db.cost_entry(pid, *ct_id, year) as f64 / 100.0;
+                        let resp = ui.add(theme::drag_float(&mut v).speed(0.5).range(0.0..=10_000_000.0));
+                        if resp.changed() || resp.lost_focus() {
+                            saves.push((*ct_id, (v * 100.0).round() as i64));
+                        }
                     }
                     ui.label(theme::muted(desc, self.dark_mode));
                     ui.end_row();
@@ -326,6 +410,59 @@ impl App {
 
         ui.add_space(12.0);
 
+        // ============ LAUT RECHNUNG (JE EINHEIT) ============
+        let direct_types: Vec<(i64, String)> = self.cost_types.iter()
+            .filter(|c| c.direct_invoice)
+            .map(|c| (c.id, c.name.clone()))
+            .collect();
+        if !direct_types.is_empty() {
+            theme::card_frame(self.dark_mode).show(ui, |ui| {
+                theme::section_title(ui, "🧾", &format!("Laut Rechnung – Betrag je Einheit {}", year), self.dark_mode);
+                ui.label(theme::muted(
+                    "Für Kostenarten mit einer eigenen Rechnung pro Wohnung (z. B. Müll). \
+                     Der Gesamtbetrag ergibt sich automatisch aus diesen Beträgen.", self.dark_mode));
+                ui.separator();
+                let units: Vec<(i64, String)> = self.units.iter()
+                    .map(|u| (u.id, u.label.clone())).collect();
+                if units.is_empty() {
+                    ui.label("Keine Einheiten vorhanden.");
+                } else {
+                    let db = &self.db;
+                    let mut saves: Vec<(i64, i64, i64)> = Vec::new();   // (ct_id, unit_id, cents)
+                    let mut grid = egui::Grid::new("direct_grid").striped(true).spacing([12.0, 6.0]);
+                    grid = grid.num_columns(1 + direct_types.len());
+                    grid.show(ui, |ui| {
+                        ui.strong("Einheit");
+                        for (_, name) in &direct_types {
+                            ui.strong(name);
+                        }
+                        ui.end_row();
+                        for (uid, label) in &units {
+                            ui.label(label);
+                            for (ct_id, _) in &direct_types {
+                                let db = &*db;
+                                let mut v = db.unit_cost_entry(pid, *ct_id, year, *uid) as f64 / 100.0;
+                                let resp = ui.add(theme::drag_float(&mut v).speed(0.5).range(0.0..=1_000_000.0));
+                                if resp.changed() || resp.lost_focus() {
+                                    saves.push((*ct_id, *uid, (v * 100.0).round() as i64));
+                                }
+                            }
+                            ui.end_row();
+                        }
+                        ui.strong("Summe");
+                        for (ct_id, _) in &direct_types {
+                            ui.strong(crate::models::euro(db.unit_cost_sum(pid, *ct_id, year)));
+                        }
+                        ui.end_row();
+                    });
+                    for (ct_id, uid, cents) in saves {
+                        let _ = self.db.set_unit_cost_entry(pid, ct_id, year, uid, cents);
+                    }
+                }
+            });
+
+            ui.add_space(12.0);
+        }
         // ============ JAHRESWECHSEL ============
         theme::card_frame(self.dark_mode).show(ui, |ui| {
             egui::CollapsingHeader::new(egui::RichText::new("🔄  Jahreswechsel: Daten aus Vorjahr kopieren").strong())

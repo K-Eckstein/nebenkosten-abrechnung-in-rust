@@ -161,6 +161,18 @@ impl Db {
         let _ = self.conn.execute("ALTER TABLE tenant_period ADD COLUMN tenant_address TEXT NOT NULL DEFAULT ''", []);
         let _ = self.conn.execute("ALTER TABLE tenant_period ADD COLUMN tenant_number TEXT NOT NULL DEFAULT ''", []);
         let _ = self.conn.execute("ALTER TABLE cost_type ADD COLUMN reference_area REAL NOT NULL DEFAULT 0", []);
+        // 2.1: Betrag laut Rechnung je Einheit (z. B. Muell fuer jede Wohnung).
+        // Rein additiv - 2.0 und 1.9.2 kennen die Spalte nicht und ignorieren sie.
+        let _ = self.conn.execute("ALTER TABLE cost_type ADD COLUMN is_direct INTEGER NOT NULL DEFAULT 0", []);
+        // 2.1: CO2 gilt nur fuer Brennstoff-Kostenarten. Bisher wurde das aus dem
+        // Verteilerschluessel geraten (jeder Zaehler-Schluessel = Heizkosten),
+        // dadurch bekamen auch Wasser und Waermepumpen-Strom einen CO2-Block.
+        // Fuer bestehende Datenbanken die bisher sichtbaren Heizkosten nachtragen.
+        let _ = self.conn.execute(
+            "UPDATE cost_type SET is_heating = 1
+               WHERE is_heating = 0 AND allocation_key IN ('consumption','custom_split','area')
+                 AND (lower(name) LIKE '%heiz%' OR lower(name) LIKE '%brennstoff%'
+                      OR lower(name) LIKE '%fernw%' OR lower(name) LIKE '%pellet%')", []);
         self.conn.execute_batch(r#"
             CREATE TABLE IF NOT EXISTS co2_data (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -191,6 +203,20 @@ impl Db {
                 note TEXT NOT NULL DEFAULT ''
             );
             CREATE INDEX IF NOT EXISTS idx_snapshot_prop_year ON billing_snapshot(property_id, year);
+            -- 2.1: Betrag laut Rechnung je Einheit (Muell o. ae.). Eine Rechnung
+            -- pro Wohnung laesst sich in cost_entry (ein Betrag je Kostenart)
+            -- nicht abbilden. Rein additiv: aeltere Versionen ignorieren die
+            -- Tabelle und verteilen die Summe aus cost_entry nach ihrem Schluessel.
+            CREATE TABLE IF NOT EXISTS unit_cost_entry (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                property_id INTEGER NOT NULL REFERENCES property(id) ON DELETE CASCADE,
+                cost_type_id INTEGER NOT NULL REFERENCES cost_type(id) ON DELETE CASCADE,
+                year INTEGER NOT NULL,
+                unit_id INTEGER NOT NULL REFERENCES unit(id) ON DELETE CASCADE,
+                amount_cents INTEGER NOT NULL DEFAULT 0,
+                UNIQUE(property_id, cost_type_id, year, unit_id)
+            );
+            CREATE INDEX IF NOT EXISTS idx_uce_prop ON unit_cost_entry(property_id, cost_type_id, year);
             -- 2.0: "Verlauf" (Audit-Log) – nur Zahlen und Belege, nie Stammdaten.
             CREATE TABLE IF NOT EXISTS audit_log (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -411,7 +437,7 @@ impl Db {
     }
 
     pub fn list_cost_types(&self) -> Result<Vec<CostType>> {
-        let mut stmt = self.conn.prepare("SELECT id, name, betrkv_number, allocation_key, heating_share_pct, split_key_a, split_key_b, reference_area FROM cost_type ORDER BY betrkv_number, name")?;
+        let mut stmt = self.conn.prepare("SELECT id, name, betrkv_number, allocation_key, heating_share_pct, split_key_a, split_key_b, reference_area, is_heating, is_direct FROM cost_type ORDER BY betrkv_number, name")?;
         let rows = stmt.query_map([], |r| {
             let key_str: String = r.get(3)?;
             let a_str: String = r.get(5).unwrap_or_else(|_| "area".to_string());
@@ -425,27 +451,31 @@ impl Db {
                 split_key_a: AllocationKey::from_str(&a_str),
                 split_key_b: AllocationKey::from_str(&b_str),
                 reference_area: r.get(7).unwrap_or(0.0),
+                is_heating: r.get::<_, i64>(8).unwrap_or(0) != 0,
+                direct_invoice: r.get::<_, i64>(9).unwrap_or(0) != 0,
             })
         })?;
         rows.collect()
     }
     pub fn save_cost_type(&self, c: &CostType) -> Result<i64> {
         let is_split = c.allocation_key == AllocationKey::CustomSplit;
-        let pct = if is_split { c.share_pct.clamp(1, 99) } else { 30 };
+        let pct = if is_split { c.share_pct.clamp(0, 99) } else { 30 };
         let ref_area = if c.allocation_key == AllocationKey::AreaShare {
             c.reference_area.max(0.0)
         } else { 0.0 };
+        let is_heating = if c.is_heating { 1 } else { 0 };
+        let is_direct = if c.direct_invoice { 1 } else { 0 };
         if c.id == 0 {
             self.conn.execute(
-                "INSERT INTO cost_type (name, betrkv_number, allocation_key, is_heating, heating_share_pct, split_key_a, split_key_b, reference_area) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
-                params![c.name, c.betrkv_number, c.allocation_key.as_str(), if is_split { 1 } else { 0 },
-                        pct, c.split_key_a.as_str(), c.split_key_b.as_str(), ref_area])?;
+                "INSERT INTO cost_type (name, betrkv_number, allocation_key, is_heating, heating_share_pct, split_key_a, split_key_b, reference_area, is_direct) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)",
+                params![c.name, c.betrkv_number, c.allocation_key.as_str(), is_heating,
+                        pct, c.split_key_a.as_str(), c.split_key_b.as_str(), ref_area, is_direct])?;
             Ok(self.conn.last_insert_rowid())
         } else {
             self.conn.execute(
-                "UPDATE cost_type SET name=?1, betrkv_number=?2, allocation_key=?3, is_heating=?4, heating_share_pct=?5, split_key_a=?6, split_key_b=?7, reference_area=?8 WHERE id=?9",
-                params![c.name, c.betrkv_number, c.allocation_key.as_str(), if is_split { 1 } else { 0 },
-                        pct, c.split_key_a.as_str(), c.split_key_b.as_str(), ref_area, c.id])?;
+                "UPDATE cost_type SET name=?1, betrkv_number=?2, allocation_key=?3, is_heating=?4, heating_share_pct=?5, split_key_a=?6, split_key_b=?7, reference_area=?8, is_direct=?9 WHERE id=?10",
+                params![c.name, c.betrkv_number, c.allocation_key.as_str(), is_heating,
+                        pct, c.split_key_a.as_str(), c.split_key_b.as_str(), ref_area, is_direct, c.id])?;
             Ok(c.id)
         }
     }
@@ -478,6 +508,77 @@ impl Db {
         }
         Ok(())
     }
+
+    // ============================================================
+    // 2.1 - Betrag laut Rechnung je Einheit (Muell o. ae.)
+    // ============================================================
+
+    /// Betrag einer Einheit fuer eine Kostenart mit "laut Rechnung".
+    pub fn unit_cost_entry(&self, property_id: i64, cost_type_id: i64, year: i32, unit_id: i64) -> i64 {
+        self.conn.query_row(
+            "SELECT amount_cents FROM unit_cost_entry
+              WHERE property_id=?1 AND cost_type_id=?2 AND year=?3 AND unit_id=?4",
+            params![property_id, cost_type_id, year, unit_id], |r| r.get(0)
+        ).unwrap_or(0)
+    }
+
+    /// Alle Einzelbetraege einer Kostenart im Jahr: (unit_id, cents).
+    pub fn list_unit_costs(&self, property_id: i64, cost_type_id: i64, year: i32) -> Vec<(i64, i64)> {
+        let mut stmt = match self.conn.prepare(
+            "SELECT unit_id, amount_cents FROM unit_cost_entry
+              WHERE property_id=?1 AND cost_type_id=?2 AND year=?3 ORDER BY unit_id") {
+            Ok(s) => s, Err(_) => return vec![],
+        };
+        stmt.query_map(params![property_id, cost_type_id, year], |r| Ok((r.get(0)?, r.get(1)?)))
+            .map(|it| it.filter_map(|r| r.ok()).collect()).unwrap_or_default()
+    }
+
+    /// Summe der Einzelbetraege einer Kostenart.
+    pub fn unit_cost_sum(&self, property_id: i64, cost_type_id: i64, year: i32) -> i64 {
+        self.conn.query_row(
+            "SELECT COALESCE(SUM(amount_cents),0) FROM unit_cost_entry
+              WHERE property_id=?1 AND cost_type_id=?2 AND year=?3",
+            params![property_id, cost_type_id, year], |r| r.get(0)
+        ).unwrap_or(0)
+    }
+
+    /// Einzelbetrag setzen und den Gesamtbetrag der Kostenart nachziehen.
+    ///
+    /// Der Gesamtbetrag bleibt die Summe der Einzelbetraege - so stimmen
+    /// Objektkosten, Liquiditaet und - falls jemand die Datenbank mit einer
+    /// aelteren Version oeffnet - wenigstens die Summen.
+    pub fn set_unit_cost_entry(&self, property_id: i64, cost_type_id: i64,
+                               year: i32, unit_id: i64, cents: i64) -> Result<()> {
+        let old = self.unit_cost_entry(property_id, cost_type_id, year, unit_id);
+        self.conn.execute(
+            "INSERT INTO unit_cost_entry (property_id, cost_type_id, year, unit_id, amount_cents)
+             VALUES (?1,?2,?3,?4,?5)
+             ON CONFLICT(property_id, cost_type_id, year, unit_id)
+             DO UPDATE SET amount_cents=excluded.amount_cents",
+            params![property_id, cost_type_id, year, unit_id, cents])?;
+        if old != cents {
+            let ct: String = self.conn.query_row(
+                "SELECT name FROM cost_type WHERE id=?1", params![cost_type_id], |r| r.get(0)
+            ).unwrap_or_default();
+            let unit: String = self.conn.query_row(
+                "SELECT label FROM unit WHERE id=?1", params![unit_id], |r| r.get(0)
+            ).unwrap_or_default();
+            self.audit(Some(property_id), "unit_cost_entry", Some(cost_type_id), "update",
+                &format!("{} {} laut Rechnung, {}: {} → {}",
+                         ct, year, unit, euro(old), euro(cents)));
+        }
+        let sum = self.unit_cost_sum(property_id, cost_type_id, year);
+        self.set_cost_entry(property_id, cost_type_id, year, sum)?;
+        Ok(())
+    }
+
+    /// Zieht den Gesamtbetrag einer Kostenart auf die Summe der Einzelbetraege
+    /// nach (z. B. nach dem Loeschen einer Einheit).
+    pub fn sync_unit_cost_total(&self, property_id: i64, cost_type_id: i64, year: i32) -> i64 {
+        let sum = self.unit_cost_sum(property_id, cost_type_id, year);
+        let _ = self.set_cost_entry(property_id, cost_type_id, year, sum);
+        sum
+    }
     pub fn copy_year_costs(&self, property_id: i64, from_year: i32, to_year: i32) -> Result<usize> {
         let mut stmt = self.conn.prepare("SELECT cost_type_id, amount_cents FROM cost_entry WHERE property_id=?1 AND year=?2")?;
         let rows: Vec<(i64, i64)> = stmt.query_map(params![property_id, from_year], |r| Ok((r.get(0)?, r.get(1)?)))?
@@ -495,6 +596,23 @@ impl Db {
         if n > 0 {
             self.audit(Some(property_id), "cost_entry", None, "copy_year",
                 &format!("Kosten {} → {}: {} Beträge übernommen", from_year, to_year, n));
+        }
+        // 2.1: Einzelbetraege ("laut Rechnung") mitkopieren - sonst passt der
+        // Gesamtbetrag nicht mehr zu den Einheiten.
+        let direct_ids: Vec<i64> = match self.conn.prepare("SELECT id FROM cost_type WHERE is_direct = 1") {
+            Ok(mut s) => s.query_map([], |r| r.get(0))
+                .map(|it| it.filter_map(|r| r.ok()).collect()).unwrap_or_default(),
+            Err(_) => Vec::new(),
+        };
+        for ct in direct_ids {
+            for (uid, amt) in self.list_unit_costs(property_id, ct, from_year) {
+                let _ = self.conn.execute(
+                    "INSERT INTO unit_cost_entry (property_id, cost_type_id, year, unit_id, amount_cents)
+                     VALUES (?1,?2,?3,?4,?5)
+                     ON CONFLICT(property_id, cost_type_id, year, unit_id)
+                     DO UPDATE SET amount_cents=excluded.amount_cents",
+                    params![property_id, ct, to_year, uid, amt]);
+            }
         }
         Ok(n)
     }
@@ -1729,6 +1847,14 @@ mod tests {
             receipt_date: "2024-05-01".into(), amount_cents: 111, added_at: String::new(), id: 0,
         }).unwrap();
         assert_eq!(db.list_receipts(1, 2024).unwrap().len(), 1);
+
+        // 2.1: neue Spalte/Tabelle sind auf der alten Datei sofort nutzbar
+        assert!(!cts[0].direct_invoice);
+        assert!(!cts[0].is_heating);
+        db.set_unit_cost_entry(1, cts[0].id, 2024, 1, 777).unwrap();
+        assert_eq!(db.unit_cost_entry(1, cts[0].id, 2024, 1), 777);
+        assert_eq!(db.cost_entry(1, cts[0].id, 2024), 777,
+            "Gesamtbetrag folgt der Summe der Einzelbetraege");
 
         // Datenbank ist konsistent, keine verletzten Fremdschluessel
         let ok: String = db.conn.query_row("PRAGMA integrity_check", [], |r| r.get(0)).unwrap();

@@ -1,54 +1,35 @@
-🦊 NebenkostenFux v2.0.0 – Kostenlos, werbefrei und ohne Cloud-Zwang (Windows & Linux)
+🦊 NebenkostenFux v2.1.0 – Kostenlos, werbefrei und ohne Cloud-Zwang (Windows & Linux)
 
 Hallo liebe Vermieter-Community,
 
 jedes Jahr das gleiche Spiel: Die Nebenkostenabrechnung steht an. Die bekannten kommerziellen Programme verlangen dafür jedes Jahr aufs Neue ein Abo – und man bezahlt oft für hunderte Funktionen, die man als privater Vermieter gar nicht braucht.
 
-Deshalb habe ich meine eigene Software entwickelt, die genau das macht, was ein Vermieter wirklich braucht. Sie ist als Freeware verfügbar – und heißt jetzt NebenkostenFux.
+Deshalb habe ich meine eigene Software entwickelt, die genau das macht, was ein Vermieter wirklich braucht. Sie ist als Freeware verfügbar – und heißt NebenkostenFux.
 
-WICHTIG VORWEG: Alle Daten bleiben erhalten. Die neue Version benutzt dieselbe Datenbank wie vorher, nichts muss neu eingegeben werden. Auch die Programmdatei heißt weiterhin „nebenkosten“ – nur der Name im Programm ist neu.
+WICHTIG VORWEG: Alle Daten bleiben erhalten. Die neue Version benutzt dieselbe Datenbank wie 2.0 und 1.9.2, nichts muss neu eingegeben werden. Auch Datenordner und Programmdatei heißen weiterhin „nebenkosten" – nur der Name im Programm ist anders.
 
-Das ist in Version 2.0 neu:
+Das ist in Version 2.1 neu:
 
-🐞 Fehlerbehebung (wichtig für CO₂): Die CO₂-Einstufung gilt jetzt für das Gebäude – gerechnet wird mit der Gebäudefläche, so wie es § 5 CO2KostAufG vorsieht. Reiter, Abrechnung, PDF und Excel zeigen damit denselben Prozentsatz. In 1.9.2 rechnete die Abrechnung mit der Fläche der einzelnen Wohnung und landete fast immer in Stufe 10 (95 % Vermieteranteil), während der CO₂-Reiter z. B. 10 % anzeigte. Fehlt die Gebäudefläche im Objekt, gilt die Summe aller Einheiten. Neu ist außerdem der Hinweis, dass bei Ölheizung 0,26640 (bzw. 0,2968 brutto) als Emissionsfaktor einzutragen ist – mit dem Erdgas-Standardwert kommt eine zu gute Stufe heraus.
+♨ Brauchwasser-Wärmepumpe und Solarthermie: Eine Wärmepumpe, die nur Warmwasser macht (typisch bei alter Öl-/Gasheizung, oft mit Solarthermie auf dem Dach), wird jetzt richtig abgerechnet. Neue Vorlage „nur Warmwasser": EINE Kostenart, wahlweise 100 % nach Warmwasserzähler (jede Wohnung zahlt ihre m³) oder 30 % Fläche / 70 % Zähler nach HeizkostenV. Der Strom wird nicht mehr in Heizung und Warmwasser gezwungen, wenn es gar keine Heizwärme aus der Anlage gibt. Bei Solarthermie trägt man einfach nur den Reststrom ein, den die Wärmepumpe wirklich verbraucht hat.
 
-📊 Übersicht als Startseite: KPI-Leiste mit Objekten, Kosten (inklusive Mieteranteil), Mieter-Saldo und überfälligen Fristen, darunter eine Kachel pro Objekt mit farbigem Statusstreifen (grün = erledigt, gelb = offen, rot = überfällig). Ein Klick führt ins Objekt, der Haken „nur Handlungsbedarf“ blendet alles Unauffällige aus.
-🧭 Erste-Schritte-Checkliste: Für neue Nutzer zeigt die Übersicht, was noch fehlt – Objekt, Einheiten, Mieter, Kostenbeträge, Zählerstände, Vorauszahlungen und die Abrechnung selbst. Der Fortschritt kommt aus den eingegebenen Daten, nichts extra ausfüllen. Wer alles erledigt hat, sieht die Liste nicht mehr.
-⚖ Liquidität: Vorauszahlungen (Soll) gegen erfasste Kosten (Ist) pro Objekt – mit Balken, Deckung und der Spalte „davon Mieter“. Negativ heißt: du hast vorfinanziert. Die Differenz zwischen Objektkosten und Mieteranteil trägt der Vermieter (Leerstand, nicht vermietete Flächen, nicht umlagefähige Kosten, CO₂-Anteil). Wichtig: das Programm erfasst keine tatsächlichen Zahlungseingänge, deshalb „vereinbarte“ Vorauszahlungen.
-📄 Nachweis erstellter Abrechnungen: Jeder PDF- oder ZIP-Export wird mit Datum und Prüfsumme (SHA-256) gespeichert. Jahre später lässt sich genau das damals versendete Ergebnis wieder ansehen und erneut drucken – auch wenn Belege oder Zählerstände inzwischen korrigiert wurden. Die Prüfsumme zeigt, ob der Datensatz unverändert ist.
-📜 Verlauf (Logbuch): Jede Änderung an Beträgen, Zählerständen, Vorauszahlungen und Belegen wird automatisch protokolliert (wann, was, alter und neuer Wert). Nur für dich sichtbar, nicht auf PDFs, nicht bearbeitbar.
-🔄 Jahreswechsel-Assistent: Übernimmt Kostenbeträge, Vorauszahlungen (wahlweise mit Vorschlag aus den Kosten) und Zählerstände ins neue Jahr – mit Vorschau und Protokoll. Vorhandene Einträge werden nie überschrieben.
-💶 Excel-Export (.xlsx): Pro Objekt und Jahr eine Arbeitsmappe mit vier Blättern (Abrechnung, Kosten, Verbrauch, Alle Jahre). Anders als CSV sind die Beträge echte Zahlen mit deutschem Format – Excel kann damit rechnen.
-🔁 Teilabrechnung bei Mieterwechsel im Jahr: Wohnen zwei Mieter in einem Kalenderjahr in derselben Einheit, bekommt jeder seine eigene Abrechnung. Kostenanteil und Vorauszahlung werden tagesgenau (181 von 365 Tagen usw.) geteilt, Leerstand bleibt beim Vermieter. Vorauszahlungen lassen sich auch je Mieter einzeln eintragen – und der PDF-Brief nennt den Abrechnungszeitraum.
-♨ Wärmepumpe richtig abrechnen: Vorlage für „Wärmepumpe Strom – Heizung“ und „Wärmepumpe Strom – Warmwasser“ (30 % Fläche / 70 % Verbrauch, oder ohne Zähler nach Wohnfläche) plus Helfer, der einen Strombetrag nach Wärmemengen oder Prozenten aufteilt – mit Kontrollsumme, die immer stimmen muss. Dazu der Hinweis, dass Frischwasser/Abwasser eigene Rechnungen mit eigenem Zähler sind.
-💚 Unterstützungshinweis nach der Abrechnung: Hat dir das Programm Zeit gespart? Dann freue ich mich über eine ehrliche Erfahrung, ein kurzes Danke oder einen Beitrag für die Kaffeekasse. Der Hinweis blockiert nichts, erscheint höchstens einmal pro Objekt und Jahr und lässt sich mit einem Klick dauerhaft ausblenden.
-ℹ Über-Dialog: Version, Autor, Lizenz und Quellcode auf einen Blick – erreichbar über die Zeile unten links, über Einstellungen und über die Hilfe.
-📜 Lizenz und klare Hinweise: Das Programm steht unter der AGPL-3.0 (Quellcode offen, Nutzung frei – aber keine geschlossene Weiterverbreitung). Die Hilfe enthält jetzt ausdrücklich Haftungs- und Nutzungshinweise: keine Rechts- oder Steuerberatung, Nutzung auf eigene Gefahr.
+🧾 Müll laut Rechnung: Wer für jede Wohnung eine eigene Rechnung bekommt (typisch Müll, teils Niederschlagswasser oder Kabel-TV), setzt bei der Kostenart das Häkchen „laut Rechnung je Einheit" und trägt im Block „Laut Rechnung – Betrag je Einheit" den Betrag pro Wohnung ein. Verteilt wird nichts mehr: jede Einheit trägt genau ihre Rechnung, die Zeile erscheint auf der Abrechnung als „Müll (laut Rechnung)". Der Gesamtbetrag ergibt sich automatisch aus der Summe, Objektkosten und Liquidität bleiben stimmig. Leerstand mit eigener Rechnung trägt der Vermieter.
+
+🐞 Fehlerbehebung (wichtig): Der CO₂-Anteil wurde doppelt bzw. dreifach berechnet. Er hing bisher am Verteilerschlüssel – jede Kostenart mit „Verbrauch" bekam den vollen CO₂-Block, bei den Voreinstellungen also Heizung, Warmwasser UND Wasser gleichzeitig. Jetzt entscheidet das Häkchen „Heizkosten (CO₂)", und der CO₂-Betrag wird von genau dieser Kostenart abgezogen, sodass Basis + CO₂ wieder den gebuchten Betrag ergeben. Bestehende Heizkosten werden beim ersten Start automatisch erkannt und nachgetragen. Der CO₂-Reiter zeigt außerdem, auf welche Kostenarten gerade verteilt wird.
+
+🔢 Kleine, aber wichtige Details: Im 2-Schlüssel-Mix ist jetzt 0 % erlaubt („100 % nach Zähler"), und beim Aufteilen von Wärmepumpenstrom darf eine Wärmemenge 0 sein. Neutrale Wärmepumpen-Kostenarten bekommen kein CO₂-Häkchen mehr – Strom ist kein Brennstoff.
 
 Und das kann es weiterhin:
 
 📁 Stammdaten: Beliebig viele Objekte, Wohneinheiten und Mieter (inkl. Namenshistorie, Mieter-Nummern und eigenen Adressen).
-💰 Kosten & Umlageschlüssel: Alle BetrKV-Kostenarten (unbegrenzt erweiterbar). Verteilung nach Wohnfläche, Personen, Verbrauch, Belegungstagen, 2-Schlüssel-Mix (z. B. 30/70 nach HeizkostenV) oder frei einstellbarer Bezugsfläche.
-🚰 Verbrauch & Zähler: Der Tab „Verbrauch“ zeigt genau die Kostenarten, für die Zählerstände zählen – mit Hinweis, welche ohne Zähler sind und wo man das ändert. Zählerwechsel im laufenden Jahr sind möglich, der Verbrauch wird summiert.
-🌱 CO₂-Aufteilung (CO2KostAufG): vollautomatisches Stufenmodell inklusive Vermieteranteil.
+💰 Kosten & Umlageschlüssel: Alle BetrKV-Kostenarten (unbegrenzt erweiterbar). Verteilung nach Wohnfläche, Personen, Verbrauch, Belegungstagen, 2-Schlüssel-Mix (z. B. 30/70 nach HeizkostenV), frei einstellbarer Bezugsfläche – oder ganz ohne Verteilung als „laut Rechnung".
+🚰 Verbrauch & Zähler: Der Tab „Verbrauch" zeigt genau die Kostenarten, für die Zählerstände zählen – mit Hinweis, welche ohne Zähler sind und wo man das ändert. Zählerwechsel im laufenden Jahr werden summiert.
+🌱 CO₂-Aufteilung (CO2KostAufG): vollautomatisches Stufenmodell inklusive Vermieteranteil, mit der Gebäudefläche gerechnet.
 📊 Centgenau: Rundungsausgleich, Teiljahres-Mieter (Ein-/Auszug) und Vorschläge für neue Vorauszahlungen.
-📄 PDF & Druck: professionelle Mieteranschreiben (mit Logo) und Vermieter-Übersicht mit farbigen Salden.
-⏰ Fristen & Termine: gesetzliche Abrechnungsfrist (12 Monate nach Ende des Zeitraums, bei Kalenderjahr bis 31.12. des Folgejahres) mit Warnung beim Start, Resttagen und einem Klick zur Abrechnung. Erledigt sich automatisch nach dem Export.
-✅ Abschluss-Checkliste: Prüfliste vor dem Versand inklusive Prüfprotokoll als PDF, das automatisch im Jahres-ZIP liegt.
-💶 Vorauszahlungs-Schreiben: Anschreiben mit dem neuen monatlichen Betrag je Mieter.
-🧾 Belege & Rechnungen: Scans und Handyfotos ins Programm ziehen, Kostenart zuordnen, Belegsumme gegen die Buchungen abgleichen.
-📈 Jahresvergleich: Balkendiagramme der Gesamtkosten pro Jahr und je Kostenart.
-🗄️ Archivierung: Jahres-ZIP mit allen PDFs, Rohdaten und Originalbelegen.
-🔒 Volle Datenkontrolle: 100 % lokal, keine Cloud, keine Telemetrie.
-💻 Plattformübergreifend: Windows und Linux (portables AppImage).
+📄 PDF & Excel: Mieteranschreiben mit Briefkopf und Vermieter-Übersicht, dazu Excel-Export (.xlsx) und CSV für die Steuererklärung.
+🗂 Jahresarchiv: ZIP mit allen PDFs und Belegen, dazu ein Nachweis jeder erstellten Abrechnung mit Datum und Prüfsumme.
+⏰ Fristen-Manager und Abschluss-Checkliste mit Prüfprotokoll als PDF.
+📜 Verlauf (Logbuch): Jede Änderung an Beträgen, Zählerständen, Vorauszahlungen und Belegen wird protokolliert – nur für dich sichtbar, nicht auf PDFs.
+🔄 Jahreswechsel-Assistent: Übernimmt Kosten, Vorauszahlungen und Zählerstände ins neue Jahr, ohne etwas zu überschreiben.
+💚 Kostenlos und ohne Konto: Keine Cloud, keine Telemetrie, keine Objektgrenze. Alle Daten liegen in einer einzigen SQLite-Datei, die man auf einen USB-Stick kopieren kann.
 
-Warum ich das gemacht habe?
-Weil ich selbst als Vermieter keine Lust mehr auf Abo-Modelle und überladene Software hatte. Das Programm ist aus der Praxis für die Praxis entstanden – und die Rückmeldungen der ersten Tester sind direkt eingeflossen.
-
-Das Programm bleibt für immer kostenlos. Wenn es euch gefällt und ihr Zeit spart, freue ich mich über einen Erfahrungsbericht im Forum, ein kurzes Danke per Mail oder eine kleine freiwillige Spende:
-
-    https://www.paypal.me/KaffekasseNebenkoste
-
-Wer etwas beiträgt, bekommt bei Fragen und Wünschen erfahrungsgemäß schneller eine Antwort – versprechen kann ich das nicht, es bleibt ein Hobbyprojekt. Verpflichtend ist nichts, alle Funktionen bleiben frei.
-
-Teilt den Beitrag gerne mit anderen Vermietern, die das gebrauchen könnten! Bei Fragen oder Wünschen für zukünftige Updates bin ich hier im Forum oder per PN erreichbar. 🤝
+Download: https://github.com/K-Eckstein/nebenkosten-abrechnung-in-rust/releases/latest

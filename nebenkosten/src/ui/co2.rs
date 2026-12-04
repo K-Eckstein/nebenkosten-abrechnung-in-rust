@@ -167,6 +167,24 @@ impl App {
                  Die Mieter tragen nur den verbleibenden Betrag.",
                 self.dark_mode
             ));
+
+            // 2.1: transparent machen, auf welche Kostenarten der CO2-Anteil geht.
+            let heating: Vec<String> = self.db.list_cost_types().unwrap_or_default()
+                .into_iter()
+                .filter(|c| c.is_heating && self.db.cost_entry(pid, c.id, year) != 0)
+                .map(|c| c.name).collect();
+            ui.add_space(6.0);
+            if heating.is_empty() {
+                ui.label(egui::RichText::new(format!(
+                    "⚠  Keine als 'Heizkosten (CO₂)' markierte Kostenart hat {} einen Betrag – \
+                     der CO₂-Anteil wird nicht berechnet. Häkchen und Betrag im Tab 'Kostenarten' prüfen.",
+                    year))
+                    .color(theme::WARNING));
+            } else {
+                ui.label(theme::muted(format!(
+                    "Verteilt auf: {}  (Häkchen 'Heizkosten (CO₂)' im Tab 'Kostenarten')",
+                    heating.join(", ")), self.dark_mode));
+            }
         });
     }
 }

@@ -6,6 +6,69 @@ weiterhin „nebenkosten". „NebenkostenFux" ist der Anzeigename im Programm.
 
 ---
 
+## 2.1.0 – 2026-12-04
+
+**Thema: Brauchwasser-Wärmepumpe, „laut Rechnung“ und CO₂ nur noch auf Brennstoff.**
+
+Alle Daten bleiben erhalten: Die Datenbank wird nur ergänzt (neue Tabelle,
+neue Spalte), `SCHEMA_VERSION` bleibt 2 – 2.0 und 1.9.2 können dieselbe Datei
+weiterhin öffnen.
+
+### Neu: Brauchwasser-Wärmepumpe und Solarthermie
+- Neue Vorlage **„nur Warmwasser“** im Kostenarten-Tab: eine einzige Kostenart
+  `Wärmepumpe Strom – Warmwasser (Brauchwasser)`.
+  - `100 % über Warmwasserzähler` – jede Wohnung zahlt nach ihren m³.
+  - `30 % Fläche / 70 % Zähler` – für alle, die die HeizkostenV anwenden wollen.
+- Der Strom einer Anlage, die **nur** Warmwasser macht, muss damit nicht mehr
+  in Heizung und Warmwasser geteilt werden – genau da passte die 2.0 nicht.
+- „Strom aufteilen…“ akzeptiert jetzt **eine Wärmemenge = 0** und **0–100 %**
+  (vorher mussten beide Zähler > 0 sein, Prozent nur 1–99).
+- 2-Schlüssel-Mix: **0 %** ist erlaubt → „100 % nach Zähler“ ohne Umweg.
+- Solarthermie: einfach nur den tatsächlich bezahlten Reststrom der Wärmepumpe
+  als Betrag eintragen – der Solarertrag ist keine Kostenposition.
+- Die Wärmepumpen-Vorlagen setzen **kein** Häkchen „Heizkosten (CO₂)“ mehr:
+  Strom ist kein Brennstoff im Sinne des CO2KostAufG.
+
+### Neu: „laut Rechnung“ – eine Rechnung pro Wohnung (z. B. Müll)
+- Neue Einstellung je Kostenart: **„laut Rechnung je Einheit“**.
+- Im Kostenarten-Tab erscheint dann der Block **„Laut Rechnung – Betrag je
+  Einheit“** mit einer Zeile pro Wohnung (und einer Summenzeile).
+- Verteilt wird nichts mehr: jede Einheit trägt genau ihren Rechnungsbetrag,
+  die Zeile heißt im PDF/Excel „… (laut Rechnung)“.
+- Der Gesamtbetrag der Kostenart ist automatisch die Summe der Einzelbeträge –
+  Objektkosten, Liquidität und Excel bleiben stimmig.
+- Eine leer stehende Wohnung mit eigener Rechnung trägt der Vermieter.
+- Der Jahreswechsel kopiert die Einzelbeträge mit; das Prüfprotokoll warnt,
+  wenn für eine belegte Einheit ein Betrag fehlt oder die Summe abweicht.
+
+### Fehler behoben: CO₂ wurde mehrfach berechnet
+- Der CO₂-Anteil hing am Verteilerschlüssel: **jede** Kostenart mit „Verbrauch“
+  bekam den vollen CO₂-Block – bei den Voreinstellungen also Heizung,
+  Warmwasser **und** Wasser gleichzeitig (2- bis 3-fach).
+- Jetzt entscheidet das Häkchen **„Heizkosten (CO₂)“** (Datenbankspalte
+  `is_heating`, die es schon gab, aber nie benutzt wurde).
+- Bestehende Datenbanken: Heizkosten werden beim Öffnen automatisch
+  nachgetragen (Name enthält „heiz“, „brennstoff“, „fernw“, „pellet“), damit
+  niemand seinen CO₂-Anteil verliert. Alles andere muss der Nutzer bewusst
+  anhaken – der Reiter „CO₂-Aufteilung“ zeigt jetzt, auf welche Kostenarten
+  verteilt wird, und warnt, wenn keine markiert ist.
+
+### Kompatibilität
+- Neue Tabelle `unit_cost_entry`, neue Spalte `cost_type.is_direct` – rein
+  additiv und idempotent (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE … ADD
+  COLUMN … DEFAULT`).
+- 2.0/1.9.2 ignorieren beides und verteilen die gespeicherte **Summe** nach
+  ihrem Schlüssel – die Summen stimmen also weiter, nur die Aufteilung je
+  Einheit wäre dort die alte.
+- `SCHEMA_VERSION` bleibt **2**.
+
+### Hilfe
+- Neue Abschnitte: Brauchwasser-Wärmepumpe, Solarthermie, „laut Rechnung je
+  Einheit“, Häkchen „Heizkosten (CO₂)“; Hinweis, dass 0 % im 2-Schlüssel-Mix
+  erlaubt ist.
+
+---
+
 ## 2.0.0 – 2026-12-01
 
 **Thema: mehrere Objekte im Blick, revisionssicher, schneller im Alltag.**

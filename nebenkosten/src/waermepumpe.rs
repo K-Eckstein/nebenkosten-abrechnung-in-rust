@@ -39,14 +39,17 @@ pub fn split_cents(total_cents: i64, mode: SplitMode,
     }
     let ratio = match mode {
         SplitMode::ByKwh => {
-            if kwh_heating <= 0.0 || kwh_water <= 0.0 {
-                return Err("Für die Aufteilung nach Wärmemengen werden beide Zählerstände benötigt \
-                            (Heizung und Warmwasser, beide größer 0).".into());
+            // 2.1: Eine Seite darf 0 sein - eine Brauchwasser-Wärmepumpe hat
+            // keine Heizwärme, ihr Strom ist zu 100 % Warmwasser.
+            let sum = kwh_heating + kwh_water;
+            if kwh_heating < 0.0 || kwh_water < 0.0 || sum <= 0.0 {
+                return Err("Für die Aufteilung nach Wärmemengen wird mindestens eine Wärmemenge \
+                            größer 0 benötigt (Heizung oder Warmwasser).".into());
             }
-            kwh_heating / (kwh_heating + kwh_water)
+            kwh_heating / sum
         }
         SplitMode::ByPercent => {
-            if !(0.0..100.0).contains(&pct_heating) {
+            if !(0.0..=100.0).contains(&pct_heating) {
                 return Err("Der Heizungsanteil muss zwischen 0 und 100 Prozent liegen.".into());
             }
             pct_heating / 100.0
@@ -90,6 +93,77 @@ pub fn create_template(db: &Db, with_meters: bool, with_water: bool) -> Result<T
     let mut res = TemplateResult::default();
 
     let mut anlegen = |name: &str, betrkv: i32, key: AllocationKey, share: i32,
+                       a: AllocationKey, b: AllocationKey, is_heating: bool,
+                       res: &mut TemplateResult| -> Result<(), String> {
+        if vorhanden.iter().any(|n| n == &name.to_lowercase()) {
+            res.skipped.push(name.to_string());
+            return Ok(());
+        }
+        let ct = CostType {
+            id: 0,
+            name: name.to_string(),
+            betrkv_number: betrkv,
+            allocation_key: key,
+            share_pct: share,
+            split_key_a: a,
+            split_key_b: b,
+            reference_area: 0.0,
+            is_heating,
+            direct_invoice: false,
+        };
+        db.save_cost_type(&ct).map_err(|e| format!("Kostenart '{}' konnte nicht angelegt werden: {}", name, e))?;
+        res.created.push(name.to_string());
+        Ok(())
+    };
+
+    // Heizung und Warmwasser aus dem Wärmepumpenstrom. Strom ist kein
+    // Brennstoff im Sinne des CO2KostAufG - deshalb kein CO₂-Anteil (2.1).
+    if with_meters {
+        anlegen("Wärmepumpe Strom – Heizung", 4, AllocationKey::CustomSplit, 30,
+                AllocationKey::Area, AllocationKey::Consumption, false, &mut res)?;
+        anlegen("Wärmepumpe Strom – Warmwasser", 5, AllocationKey::CustomSplit, 30,
+                AllocationKey::Area, AllocationKey::Consumption, false, &mut res)?;
+    } else {
+        // Ohne Zähler: HeizkostenV § 12 – Verbrauch nicht ermittelbar,
+        // deshalb vollständig nach Wohnfläche.
+        anlegen("Wärmepumpe Strom – Heizung", 4, AllocationKey::Area, 0,
+                AllocationKey::Area, AllocationKey::Consumption, false, &mut res)?;
+        anlegen("Wärmepumpe Strom – Warmwasser", 5, AllocationKey::Area, 0,
+                AllocationKey::Area, AllocationKey::Consumption, false, &mut res)?;
+    }
+
+    if with_water {
+        anlegen("Warmwasser (Frischwasser)", 2, AllocationKey::Consumption, 0,
+                AllocationKey::Area, AllocationKey::Consumption, false, &mut res)?;
+        anlegen("Abwasser Warmwasser", 3, AllocationKey::Consumption, 0,
+                AllocationKey::Area, AllocationKey::Consumption, false, &mut res)?;
+    }
+
+    Ok(res)
+}
+
+/// 2.1: Brauchwasser-Wärmepumpe / Solarthermie-Unterstützung.
+///
+/// Die Anlage erwärmt **nur** Brauchwasser; die Heizwärme kommt aus einer
+/// anderen Quelle (Öl, Gas, Kamin …) oder es gibt gar keine Heizkosten. Dann
+/// darf der Strom nicht in Heizung und Warmwasser geteilt werden – er ist
+/// vollständig Warmwasser. Bei Solarthermie ist der Rechnungsbetrag ohnehin
+/// nur der Reststrom der Wärmepumpe, die Sonne liefert den Rest.
+///
+/// * `by_meter` – true: eine Kostenart, 100 % nach Warmwasserzähler (m³).
+/// * `by_meter` – false: HeizkostenV § 9 – 30 % Fläche / 70 % Zähler.
+///
+/// Kein CO₂-Anteil: Strom ist kein Brennstoff im Sinne des CO2KostAufG.
+pub fn create_hotwater_template(db: &Db, by_meter: bool, with_water: bool)
+    -> Result<TemplateResult, String>
+{
+    let vorhanden: Vec<String> = db.list_cost_types()
+        .map_err(|e| format!("Kostenarten nicht lesbar: {}", e))?
+        .into_iter().map(|c| c.name.to_lowercase()).collect();
+
+    let mut res = TemplateResult::default();
+
+    let mut anlegen = |name: &str, betrkv: i32, key: AllocationKey, share: i32,
                        a: AllocationKey, b: AllocationKey,
                        res: &mut TemplateResult| -> Result<(), String> {
         if vorhanden.iter().any(|n| n == &name.to_lowercase()) {
@@ -105,24 +179,23 @@ pub fn create_template(db: &Db, with_meters: bool, with_water: bool) -> Result<T
             split_key_a: a,
             split_key_b: b,
             reference_area: 0.0,
+            is_heating: false,
+            direct_invoice: false,
         };
-        db.save_cost_type(&ct).map_err(|e| format!("Kostenart '{}' konnte nicht angelegt werden: {}", name, e))?;
+        db.save_cost_type(&ct)
+            .map_err(|e| format!("Kostenart '{}' konnte nicht angelegt werden: {}", name, e))?;
         res.created.push(name.to_string());
         Ok(())
     };
 
-    // Heizung und Warmwasser aus dem Wärmepumpenstrom.
-    if with_meters {
-        anlegen("Wärmepumpe Strom – Heizung", 4, AllocationKey::CustomSplit, 30,
-                AllocationKey::Area, AllocationKey::Consumption, &mut res)?;
-        anlegen("Wärmepumpe Strom – Warmwasser", 5, AllocationKey::CustomSplit, 30,
+    if by_meter {
+        // 100 % nach Warmwasserzähler – so muss nichts geschätzt werden.
+        anlegen("Wärmepumpe Strom – Warmwasser (Brauchwasser)", 5,
+                AllocationKey::Consumption, 0,
                 AllocationKey::Area, AllocationKey::Consumption, &mut res)?;
     } else {
-        // Ohne Zähler: HeizkostenV § 12 – Verbrauch nicht ermittelbar,
-        // deshalb vollständig nach Wohnfläche.
-        anlegen("Wärmepumpe Strom – Heizung", 4, AllocationKey::Area, 0,
-                AllocationKey::Area, AllocationKey::Consumption, &mut res)?;
-        anlegen("Wärmepumpe Strom – Warmwasser", 5, AllocationKey::Area, 0,
+        anlegen("Wärmepumpe Strom – Warmwasser (Brauchwasser)", 5,
+                AllocationKey::CustomSplit, 30,
                 AllocationKey::Area, AllocationKey::Consumption, &mut res)?;
     }
 
@@ -186,9 +259,54 @@ mod tests {
 
     #[test]
     fn ohne_messwerte_kein_ergebnis() {
-        assert!(split_cents(100_000, SplitMode::ByKwh, 0.0, 500.0, 0.0).is_err());
+        assert!(split_cents(100_000, SplitMode::ByKwh, 0.0, 0.0, 0.0).is_err());
+        assert!(split_cents(100_000, SplitMode::ByKwh, -1.0, 500.0, 0.0).is_err());
         assert!(split_cents(100_000, SplitMode::ByPercent, 0.0, 0.0, 120.0).is_err());
         assert!(split_cents(0, SplitMode::ByPercent, 0.0, 0.0, 80.0).is_err());
+    }
+
+    #[test]
+    fn brauchwasser_waermepumpe_alles_warmwasser() {
+        // Nur Warmwasser, keine Heizwärme: der ganze Strom bleibt Warmwasser.
+        let (h, w) = split_cents(75_000, SplitMode::ByKwh, 0.0, 1_800.0, 0.0).unwrap();
+        assert_eq!(h, 0);
+        assert_eq!(w, 75_000);
+        // Genauso über Prozent (0 % Heizung).
+        let (h2, w2) = split_cents(75_000, SplitMode::ByPercent, 0.0, 0.0, 0.0).unwrap();
+        assert_eq!((h2, w2), (0, 75_000));
+        // 100 % Heizung bleibt ebenfalls exakt.
+        let (h3, w3) = split_cents(75_000, SplitMode::ByPercent, 0.0, 0.0, 100.0).unwrap();
+        assert_eq!((h3, w3), (75_000, 0));
+    }
+
+    #[test]
+    fn brauchwasser_vorlage_ist_eine_kostenart_ohne_co2() {
+        let mut db = Db::open_in_memory().unwrap();
+        let res = create_hotwater_template(&db, true, false).unwrap();
+        assert_eq!(res.created.len(), 1, "keine Heizungs-Kostenart");
+
+        let types = db.list_cost_types().unwrap();
+        let ct = types.iter()
+            .find(|c| c.name.starts_with("Wärmepumpe Strom – Warmwasser (Brauchwasser)"))
+            .expect("Vorlagen-Kostenart fehlt");
+        assert_eq!(ct.allocation_key, AllocationKey::Consumption,
+            "100 % nach Warmwasserzähler");
+        assert!(!ct.is_heating, "Strom ist kein Brennstoff -> kein CO2");
+
+        // 30/70-Variante: nach HeizkostenV, aber weiter ohne CO2-Anteil.
+        let db2 = Db::open_in_memory().unwrap();
+        create_hotwater_template(&db2, false, false).unwrap();
+        let ct2 = db2.list_cost_types().unwrap().into_iter()
+            .find(|c| c.name.starts_with("Wärmepumpe Strom – Warmwasser (Brauchwasser)"))
+            .unwrap();
+        assert_eq!(ct2.allocation_key, AllocationKey::CustomSplit);
+        assert_eq!(ct2.share_pct, 30);
+        assert!(!ct2.is_heating);
+
+        // Zweiter Aufruf legt nichts doppelt an.
+        let res2 = create_hotwater_template(&db, true, false).unwrap();
+        assert!(res2.created.is_empty());
+        assert_eq!(res2.skipped.len(), 1);
     }
 
     #[test]

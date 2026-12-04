@@ -1,7 +1,7 @@
-========================================================================
+════════════════════════════════════════════════════════════════════════
 NEBENKOSTENFUX (WINDOWS & LINUX) – LIESMICH / ANLEITUNG
-                          Version 2.0.0
-========================================================================
+                          Version 2.1.0
+════════════════════════════════════════════════════════════════════════
 
 Vielen Dank für dein Interesse an dieser Software!
 
@@ -9,10 +9,10 @@ Dieses Programm wurde aus der eigenen Vermieter-Praxis heraus entwickelt
 und wird dauerhaft kostenlos (Freeware) ohne Werbung, ohne Abo-Zwang und
 ohne Beschränkung der Objekte oder Wohneinheiten zur Verfügung gestellt.
 
-WICHTIG: Der Name im Programm ist neu (NebenkostenFux). Datenordner,
-Datenbankdatei und Programmdatei heißen weiterhin "nebenkosten" – deine
-vorhandenen Daten werden automatisch weiterverwendet, es muss nichts
-neu eingegeben oder umgestellt werden.
+WICHTIG: Alle Daten bleiben erhalten. Die Version 2.1 benutzt dieselbe
+Datenbank wie 2.0 und 1.9.2 – es muss nichts neu eingegeben werden. Auch
+Datenordner, Datenbankdatei und Programmdatei heißen weiterhin
+"nebenkosten"; "NebenkostenFux" ist nur der Anzeigename im Programm.
 
 ------------------------------------------------------------------------
 1. FUNKTIONSÜBERSICHT
@@ -21,45 +21,52 @@ neu eingegeben oder umgestellt werden.
 - Alle gängigen BetrKV-Kostenarten (unbegrenzt erweiterbar)
 - Flexible Umlageschlüssel (Wohnfläche, Personen, Verbrauch, Tage,
   2-Schlüssel-Mix wie z. B. 30/70 nach HeizkostenV, freie Bezugsfläche)
+- NEU: "laut Rechnung je Einheit" – für Posten mit eigener Rechnung
+  pro Wohnung (z. B. Müll)
 - Automatische CO2-Kostenaufteilung nach Stufenmodell (CO2KostAufG)
-- Teilabrechnung bei Mieterwechsel: je Mieter eine eigene Abrechnung, Kosten und
-  Vorauszahlung nach Belegungstagen geteilt (tagesgenau)
-- Centgenaue Berechnung bei Mieterwechsel und Leerstand
+- Teilabrechnung bei Mieterwechsel: je Mieter eine eigene Abrechnung,
+  Kosten und Vorauszahlung tagesgenau geteilt
 - Zählerwechsel im laufenden Jahr: mehrere Zähler pro Einheit,
   der Verbrauch wird automatisch summiert
 - Vorschlag für angepasste Vorauszahlungen im Folgejahr
 - PDF-Export (Mieteranschreiben & Vermieter-Übersicht)
+- Excel-Export (.xlsx) und CSV-Export
 - Jahresarchiv als ZIP inklusive aller Belege
-- CSV-Export und NEU: Excel-Export (.xlsx)
 - Fristen-Manager mit automatischer Erinnerung
 - Abschluss-Checkliste mit Prüfprotokoll
+- Übersicht als Startseite, Verlauf (Logbuch), Nachweis erstellter
+  Abrechnungen mit Prüfsumme, Jahreswechsel-Assistent
 
-NEU IN VERSION 2.0
-- Fehlerbehebung CO₂: Die Einstufung rechnet mit der Gebaeudeflaeche
-  (vorher mit der Flaeche der einzelnen Wohnung) - Reiter, Abrechnung,
-  PDF und Excel zeigen jetzt denselben Prozentsatz
-- Übersicht als Startseite: Kennzahlen, Objekt-Kacheln mit Status,
-  Erste-Schritte-Checkliste, Liquidität (Vorauszahlungen gegen Kosten)
-- Nachweis: jede erstellte Abrechnung wird mit Datum und Prüfsumme
-  gespeichert und lässt sich später genau so wieder als PDF drucken
-- Verlauf: automatisches Logbuch aller Änderungen an Beträgen,
-  Zählerständen, Vorauszahlungen und Belegen
-- Jahreswechsel-Assistent für die Übernahme ins neue Jahr
-- Wärmepumpe: Vorlage und Helfer, um Heizstrom auf Heizung und
-  Warmwasser aufzuteilen (mit oder ohne Wärmemengenzähler)
+NEU IN VERSION 2.1.0
+- Brauchwasser-Wärmepumpe und Solarthermie: neue Vorlage "nur
+  Warmwasser". Eine einzige Kostenart, wahlweise 100 % nach
+  Warmwasserzähler (m³) oder 30 % Fläche / 70 % Zähler. Der Strom wird
+  nicht mehr in Heizung und Warmwasser gezwungen, wenn die Anlage nur
+  Warmwasser macht.
+- "Strom aufteilen…" akzeptiert jetzt eine Wärmemenge von 0 und
+  0–100 Prozent; im 2-Schlüssel-Mix ist 0 % erlaubt ("100 % nach Zähler").
+- Betrag laut Rechnung je Einheit: Häkchen bei der Kostenart setzen und
+  je Wohnung den Rechnungsbetrag eintragen. Verteilt wird nichts, die
+  Zeile heißt auf der Abrechnung "… (laut Rechnung)".
+- Fehler behoben: Der CO2-Anteil landete bisher auf jeder Kostenart mit
+  Zählerschlüssel – also auf Heizung, Warmwasser UND Wasser gleichzeitig
+  (2- bis 3-fach). Jetzt entscheidet das Häkchen "Heizkosten (CO₂)";
+  bestehende Heizkosten werden beim ersten Start automatisch nachgetragen.
+- Datenbank nur ergänzt (neue Tabelle, neue Spalte), Schema-Version
+  bleibt 2 – 2.0 und 1.9.2 öffnen die Datei weiterhin.
 
 ------------------------------------------------------------------------
 2. INSTALLATION
 ------------------------------------------------------------------------
 Windows:
-  Die Datei nebenkosten-2.0.0.exe einfach in einen Ordner deiner Wahl
+  Die Datei nebenkosten-2.1.0.exe einfach in einen Ordner deiner Wahl
   kopieren und starten. Es wird nichts installiert. Beim ersten Start
   legt das Programm unter %APPDATA%\Nebenkosten\ seine Datenbank an
   (sofern keine vorhanden ist).
 
 Linux:
-  chmod +x nebenkosten-2.0.0.AppImage
-  ./nebenkosten-2.0.0.AppImage
+  chmod +x nebenkosten-2.1.0.AppImage
+  ./nebenkosten-2.1.0.AppImage
   Die Daten liegen unter ~/.local/share/Nebenkosten/
 
 Ein vorhandenes Backup (.db oder .zip) lässt sich über
@@ -80,27 +87,79 @@ Die Übersicht zeigt dir jeden dieser Schritte als Checkliste an und
 markiert, was noch fehlt.
 
 ------------------------------------------------------------------------
-4. WÄRMEPUMPE (HÄUFIGSTE FRAGE)
+4. WÄRMEPUMPE – ZWEI FÄLLE, DIE MAN NICHT VERWECHSELN DARF
 ------------------------------------------------------------------------
-Eine Wärmepumpe hat meist einen Stromzähler, erzeugt aber Heizwärme UND
-Warmwasser. Beides muss getrennt abgerechnet werden (HeizkostenV).
+FALL A – die Wärmepumpe versorgt das ganze Haus mit Heizwärme UND
+Warmwasser:
+  Eine Wärmepumpe hat meist einen Stromzähler, erzeugt aber Heizwärme UND
+  Warmwasser. Beides muss getrennt abgerechnet werden (HeizkostenV).
 
-Kostenarten-Tab → "Wärmepumpe: Heizstrom und Brauchwasser trennen"
-  a) Vorlage MIT Wärmemengenzählern: 30 % Fläche / 70 % Verbrauch
-  b) Vorlage OHNE Zähler: Verteilung nach Wohnfläche (§ 12 HeizkostenV)
-     und Aufteilung des Strombetrags in Prozent (z. B. 80/20)
+  Kostenarten-Tab → "Wärmepumpe: Heizstrom und Brauchwasser trennen"
+    a) Vorlage MIT Wärmemengenzählern: 30 % Fläche / 70 % Verbrauch
+    b) Vorlage OHNE Zähler: Verteilung nach Wohnfläche (§ 12 HeizkostenV)
+       und Aufteilung des Strombetrags in Prozent (z. B. 80/20)
 
-Danach "Strom aufteilen…": Gesamtstrom und beide Wärmemengen eingeben –
-das Programm zeigt beide Beträge und die Kontrollsumme.
+  Danach "Strom aufteilen…": Gesamtstrom und beide Wärmemengen eingeben –
+  das Programm zeigt beide Beträge und die Kontrollsumme.
 
-Beispiel: 12.000 kWh Heizung + 3.000 kWh Warmwasser bei 1.500 € Strom
-= 1.200 € Heizung und 300 € Warmwasser.
+  Beispiel: 12.000 kWh Heizung + 3.000 kWh Warmwasser bei 1.500 € Strom
+  = 1.200 € Heizung und 300 € Warmwasser.
+
+FALL B – eine Brauchwasser-Wärmepumpe erwärmt NUR das Warmwasser
+(typisch bei alter Öl-/Gasheizung, oft zusammen mit Solarthermie):
+  Dann wird der Strom NICHT geteilt – er ist vollständig Warmwasser.
+
+  a) Kostenarten-Tab → "nur Warmwasser: 100 % über Warmwasserzähler"
+     (jede Wohnung zahlt nach ihren m³) oder
+     "nur Warmwasser: 30 % Fläche / 70 % Zähler" (HeizkostenV § 9)
+  b) Betrag der Kostenart = tatsächlicher Strom der Wärmepumpe
+  c) Zählerstände (m³) je Wohnung im Tab "Verbrauch" unter dieser
+     Kostenart eintragen
+  d) Bei Solarthermie: einfach nur den Reststrom eintragen, den die
+     Wärmepumpe wirklich verbraucht hat. Der Solarertrag ist keine
+     Kostenposition.
+  e) Häkchen "Heizkosten (CO₂)" bleibt bei Strom AUS (Strom ist kein
+     Brennstoff). Wer den Strom bisher unter "Warmwasser" gebucht hat,
+     nimmt dort das Häkchen raus.
 
 Wasserkosten (Frischwasser, Abwasser) sind eigene Rechnungen mit eigenem
 m³-Zähler und haben mit der Stromaufteilung nichts zu tun.
 
 ------------------------------------------------------------------------
-5. DATEN & SICHERUNG
+5. "LAUT RECHNUNG" – EINE RECHNUNG PRO WOHNUNG (Z. B. MÜLL)
+------------------------------------------------------------------------
+Manche Rechnungen kommen pro Wohnung: Müll, teils Niederschlagswasser,
+Kabel-TV. Dafür gibt es seit 2.1 keinen Umlageschlüssel mehr, sondern
+Einzelbeträge:
+
+1. Tab "Kostenarten" → bei der Kostenart das Häkchen
+   "laut Rechnung je Einheit" setzen
+2. Unter den Beträgen erscheint der Block
+   "Laut Rechnung – Betrag je Einheit" mit einer Zeile pro Wohnung
+3. Je Wohnung den Betrag der eigenen Rechnung eintragen – fertig
+
+Der Gesamtbetrag der Kostenart ist automatisch die Summe. Auf der
+Abrechnung steht die Zeile als "Müll (laut Rechnung)". Eine leer
+stehende Wohnung mit eigener Rechnung trägt der Vermieter. Wohnt im
+Jahr ein Mieterwechsel, wird der Rechnungsbetrag tagesgenau geteilt.
+
+------------------------------------------------------------------------
+6. CO₂ – NUR NOCH AUF BRENNSTOFFKOSTEN
+------------------------------------------------------------------------
+Der CO2-Anteil (CO2KostAufG) wird nur auf Kostenarten berechnet, bei
+denen das Häkchen "Heizkosten (CO₂)" gesetzt ist. Das sind die
+Brennstoffe: Heizöl, Erdgas, Fernwärme, Pellets. Wasser, Müll,
+Versicherung und Wärmepumpen-Strom bleiben außen vor.
+
+Der Reiter "CO₂-Aufteilung" zeigt unten, auf welche Kostenarten gerade
+verteilt wird, und warnt, wenn keine markiert ist. Der Prüfbericht
+nennt es ebenfalls ("CO₂-Kostenarten").
+
+Wichtig: Bei der Einstufung zählt die Gebäudefläche (§ 5 CO2KostAufG) –
+Reiter, Abrechnung, PDF und Excel zeigen deshalb denselben Prozentsatz.
+
+------------------------------------------------------------------------
+7. DATEN & SICHERUNG
 ------------------------------------------------------------------------
 - Alles bleibt lokal auf deinem Rechner. Keine Cloud, keine Telemetrie.
 - Die komplette Datenbank ist eine einzige Datei (nebenkosten.db).
@@ -108,11 +167,12 @@ m³-Zähler und haben mit der Stromaufteilung nichts zu tun.
   sie zurück. Beim Beenden wird automatisch ein Backup angelegt
   (die letzten 10 werden behalten).
 - Abwärtskompatibel: Die Datenbank wird nur ergänzt, nie umgebaut.
-  Eine mit 2.0 geöffnete Datenbank lässt sich auch mit der Vorgänger-
-  version weiterverwenden.
+  Eine mit 2.1 geöffnete Datenbank lässt sich auch mit 2.0 oder 1.9.2
+  weiter öffnen – die älteren Versionen verteilen "laut Rechnung"-
+  Posten dann nach dem hinterlegten Schlüssel (Summen stimmen weiter).
 
 ------------------------------------------------------------------------
-6. HÄUFIGE FRAGEN (FAQ)
+8. HÄUFIGE FRAGEN (FAQ)
 ------------------------------------------------------------------------
 "Ich sehe weniger Kostenarten als ich angelegt habe."
   In der Abrechnung erscheinen nur Kostenarten mit einem Betrag im
@@ -131,6 +191,11 @@ m³-Zähler und haben mit der Stromaufteilung nichts zu tun.
   Vorauszahlungen der Mieter reichen nicht für die Kosten des Jahres –
   du hast vorfinanziert. Kein Fehler, nur ein Hinweis.
 
+"Mein Warmwasser hat 0 % Fläche – ist das erlaubt?"
+  Ja. Im 2-Schlüssel-Mix ist 0 % erlaubt, dann werden 100 % nach dem
+  zweiten Schlüssel verteilt. Für Brauchwasser-Wärmepumpen mit
+  Warmwasserzähler ist genau das gedacht.
+
 "Das Programm startet nicht / Datenbank gesperrt"
   Zuerst alle Fenster schließen – evtl. läuft noch eine zweite Instanz.
   Bei einer beschädigten, gesperrten oder schreibgeschützten Datenbank
@@ -138,52 +203,11 @@ m³-Zähler und haben mit der Stromaufteilung nichts zu tun.
   Im selben Ordner liegt oft noch "nebenkosten.db.bak" – diese Datei lässt
   sich über "Backup wiederherstellen" einspielen.
 
-"Ich habe beim Wiederherstellen die falsche Datei erwischt"
-  Das Programm prüft die Auswahl vorher: Nur echte SQLite-Datenbanken bzw.
-  ZIP-Backups mit nebenkosten.db werden angenommen. PDFs, Fotos oder fremde
-  Dateien werden abgelehnt, die vorhandenen Daten bleiben unverändert.
-
-"Nach der Abrechnung erscheint ein Hinweis – wie bekomme ich den weg?"
-  Das ist die Bitte um Unterstützung (Kaffeekasse, Danke oder Erfahrung per
-  Mail). Das kleine × schließt ihn; bei der nächsten Abrechnung (anderes
-  Objekt oder Jahr) kann er wieder erscheinen. "Nie wieder anzeigen" schaltet
-  ihn dauerhaft ab. Wieder einschalten: Einstellungen → Über →
-  "Unterstützungshinweis wieder anzeigen".
-
-  Der Knopf "Danke oder Erfahrung schreiben" öffnet nur dein E-Mail-Programm
-  mit vorbereitetem Betreff – es wird nichts von selbst verschickt.
-
 ------------------------------------------------------------------------
-7. RECHTLICHER HINWEIS & LIZENZ
+9. LIZENZ, HAFTUNG, KONTAKT
 ------------------------------------------------------------------------
-Das Programm rechnet nach BetrKV und HeizkostenV, ersetzt aber keine
-Rechtsberatung und keine Steuerberatung. Für die Richtigkeit der
-eingegebenen Beträge und Schlüssel ist der Vermieter verantwortlich.
-
-Die Nutzung erfolgt auf eigene Gefahr. Es wird keine Gewähr für die
-Richtigkeit, Vollständigkeit oder Verfügbarkeit übernommen – außer bei
-Vorsatz, grober Fahrlässigkeit und Personenschäden. Bitte vor dem
-Versand jede Abrechnung prüfen und die Datenbank regelmäßig sichern.
-
-Lizenz: GNU Affero General Public License v3.0 (AGPL-3.0). Nutzung,
-Anpassung und Weitergabe sind frei, auch im gewerblichen Umfeld. Wer das
-Programm (oder eine abgewandelte Fassung) weitergibt oder als
-Netz-Dienst anbietet, muss den Quellcode offenlegen. Der vollständige
-Lizenztext liegt als Datei LICENSE bei.
-
-------------------------------------------------------------------------
-8. KAFFEEKASSE & UNTERSTÜTZUNG
-------------------------------------------------------------------------
-Das Programm bleibt dauerhaft kostenlos – werbefrei, ohne Konto. Wenn es
-dir Zeit oder Geld gespart hat, gibt es drei Wege zu helfen:
-  - eine ehrliche Erfahrung schreiben (z. B. im Forum oder in einer
-    Facebook-Gruppe),
-  - ein kurzes Danke oder einen Verbesserungsvorschlag per Mail,
-  - einen kleinen, freiwilligen Beitrag für die Kaffeekasse:
-    https://www.paypal.me/KaffekasseNebenkoste
-
-Wer etwas beiträgt, bekommt bei Fragen und Wünschen erfahrungsgemäß
-schneller eine Antwort – ein Versprechen ist das nicht, es bleibt ein
-Hobbyprojekt. Verpflichtend ist nichts, alle Funktionen bleiben frei.
+Lizenz: AGPL-3.0 (Quellcode offen, Nutzung frei). Keine Rechts- oder
+Steuerberatung, Nutzung auf eigene Gefahr. Fehler bitte melden – sie
+werden in der nächsten Version behoben.
 
 Viel Erfolg bei der Abrechnung!

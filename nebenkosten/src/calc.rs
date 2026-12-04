@@ -103,11 +103,19 @@ pub fn calculate(db: &Db, property_id: i64, year: i32) -> Vec<Statement> {
         let total = db.cost_entry(property_id, ct.id, year);
         if total == 0 { continue; }
 
-        let is_heating_cost = ct.allocation_key == AllocationKey::Consumption
-            || (ct.allocation_key == AllocationKey::CustomSplit
-                && (ct.split_key_a == AllocationKey::Consumption || ct.split_key_b == AllocationKey::Consumption));
+        // 2.1: Nur Kostenarten, die als Brennstoffkosten (Heizung/Warmwasser aus
+        // Oel, Gas, Fernwaerme ...) markiert sind, bekommen den CO2-Anteil.
+        // Fruehere Versionen leiteten das aus dem Verteilerschluessel ab - dadurch
+        // bekamen auch Wasser und Waermepumpen-Strom einen CO2-Block.
+        let is_heating_cost = ct.is_heating;
 
-        // 1. Zuerst die vollen Heizkosten (oder normale Kosten) normal auf die Mieter verteilen
+        // 1. Zuerst die vollen Heizkosten (oder normalen Kosten) auf die Mieter verteilen.
+        //    "Laut Rechnung" (2.1) umgeht die Verteilung ganz: der Betrag steht je
+        //    Einheit in der Rechnung.
+        if ct.direct_invoice {
+            distribute_direct(db, property_id, &occupied, ct, year, &mut shares);
+            continue;
+        }
         if ct.allocation_key == AllocationKey::CustomSplit {
             distribute_split(db, &occupied, ct, total, year, &mut shares);
         } else {
@@ -135,8 +143,12 @@ pub fn calculate(db: &Db, property_id: i64, year: i32) -> Vec<Statement> {
                                 let unit_co2_landlord_cents = (unit_co2_total_cents as f64 * (res.landlord_pct / 100.0)).round() as i64;
                                 let unit_co2_tenant_cents = unit_co2_total_cents - unit_co2_landlord_cents;
 
-                                // 2. Basis-Heizkosten berechnen (Heizkosten ohne CO2)
-                                let base_share = (line.share_cents as f64 * (total as f64 - unit_co2_total_cents as f64) / total as f64).round() as i64;
+                                // 2. Basis-Heizkosten berechnen (Heizkosten ohne CO2).
+                                // 2.1: genau den CO2-Betrag dieser Einheit abziehen.
+                                // Vorher wurde proportional gekürzt – dadurch ergaben
+                                // die Zeilen zusammen mehr als die Kostenart
+                                // (CO2 wurde faktisch doppelt berechnet).
+                                let base_share = (line.share_cents - unit_co2_total_cents).max(0);
                                 line.total_cents -= unit_co2_total_cents;
                                 line.share_cents = base_share;
 
@@ -228,6 +240,42 @@ pub fn calculate(db: &Db, property_id: i64, year: i32) -> Vec<Statement> {
         }
     }
     out
+}
+
+/// 2.1: Kostenart "laut Rechnung" - der Betrag steht je Einheit in der
+/// Rechnung (z. B. Müll für jede Wohnung einzeln). Hier wird nichts verteilt:
+/// jede belegte Einheit bekommt genau ihren Rechnungsbetrag. Einheiten ohne
+/// Betrag erhalten keine Zeile (Hinweis im Prüfprotokoll), Leerstand bleibt
+/// beim Vermieter.
+fn distribute_direct(
+    db: &Db,
+    property_id: i64,
+    occupied: &[&(Unit, Option<TenantPeriod>, i32)],
+    ct: &CostType,
+    year: i32,
+    shares: &mut HashMap<i64, Vec<Line>>,
+) {
+    if occupied.is_empty() { return; }
+    let entries = db.list_unit_costs(property_id, ct.id, year);
+    // "(laut Rechnung)" nur anhängen, wenn der Name es nicht schon sagt - die
+    // Kostenart darf frei benannt werden (z. B. "Müll laut Rechnung").
+    let label = if ct.name.to_lowercase().contains("laut rechnung") {
+        ct.name.clone()
+    } else {
+        format!("{} (laut Rechnung)", ct.name)
+    };
+    for (u, _, _) in occupied {
+        let cents = entries.iter()
+            .find(|(id, _)| *id == u.id)
+            .map(|(_, c)| *c)
+            .unwrap_or(0);
+        if cents <= 0 { continue; }
+        shares.entry(u.id).or_default().push(Line {
+            cost_type_name: label.clone(),
+            total_cents: cents,
+            share_cents: cents,
+        });
+    }
 }
 
 fn distribute_simple(
@@ -332,7 +380,9 @@ fn distribute_split(
     shares: &mut HashMap<i64, Vec<Line>>,
 ) {
     if occupied.is_empty() { return; }
-    let pct_a = ct.share_pct.clamp(1, 100) as f64 / 100.0;
+    // 2.1: 0 % ist erlaubt - damit lässt sich "100 % nach Warmwasserzähler"
+    // einstellen (z. B. Brauchwasser-Wärmepumpe ohne Heizanteil).
+    let pct_a = ct.share_pct.clamp(0, 100) as f64 / 100.0;
     let part_a = (total as f64 * pct_a).round() as i64;
     let part_b = total - part_a;
 
@@ -715,6 +765,176 @@ mod tests {
                 mieter_pct, erwartet.tenant_pct, st.unit.label);
         }
         let _ = AllocationKey::Consumption;
+    }
+
+    /// 2.1: Müll kommt als eigene Rechnung pro Wohnung – dann wird nichts
+    /// verteilt, jede Einheit trägt genau ihren Rechnungsbetrag.
+    #[test]
+    fn muell_laut_rechnung_je_einheit() {
+        let mut db = Db::open_in_memory().unwrap();
+        let pid = db.insert_property_for_test("Haus");
+        let cid = db.save_cost_type(&CostType {
+            id: 0, name: "Müll".into(), betrkv_number: 8,
+            allocation_key: AllocationKey::Persons, share_pct: 0,
+            split_key_a: AllocationKey::Area, split_key_b: AllocationKey::Consumption,
+            reference_area: 0.0, is_heating: false, direct_invoice: true,
+        }).unwrap();
+
+        let mut units = Vec::new();
+        for label in ["EG", "OG", "DG"] {
+            let uid = db.insert_unit_for_test(pid, label, 50.0);
+            db.conn.execute(
+                "INSERT INTO tenant_period (unit_id, tenant_name, lease_start, persons) \
+                 VALUES (?1,'Mieter','2025-01-01',2)",
+                rusqlite::params![uid]).unwrap();
+            units.push(uid);
+        }
+        for (uid, cents) in units.iter().zip([12_000i64, 14_000, 16_000]) {
+            db.set_unit_cost_entry(pid, cid, 2025, *uid, cents).unwrap();
+        }
+        // Gesamtbetrag ist automatisch die Summe der Einzelrechnungen.
+        assert_eq!(db.cost_entry(pid, cid, 2025), 42_000);
+
+        let stmts = calculate(&db, pid, 2025);
+        assert_eq!(stmts.len(), 3);
+        for (uid, erwartet) in units.iter().zip([12_000i64, 14_000, 16_000]) {
+            let st = stmts.iter().find(|s| s.unit.id == *uid).expect("Abrechnung fehlt");
+            assert_eq!(st.total_share_cents, erwartet, "Einheit {}", st.unit.label);
+            let line = st.lines.iter()
+                .find(|l| l.cost_type_name.starts_with("Müll"))
+                .expect("Müll-Zeile vorhanden");
+            assert_eq!(line.share_cents, erwartet);
+            assert_eq!(line.cost_type_name, "Müll (laut Rechnung)");
+        }
+        assert_eq!(stmts[0].not_allocable_cents, 0, "alles bei den Mietern");
+
+        // Leerstand mit eigener Rechnung bleibt beim Vermieter.
+        let leer = db.insert_unit_for_test(pid, "Leer", 50.0);
+        db.set_unit_cost_entry(pid, cid, 2025, leer, 5_000).unwrap();
+        let stmts = calculate(&db, pid, 2025);
+        assert_eq!(stmts[0].not_allocable_cents, 5_000,
+            "Rechnung der leeren Wohnung trägt der Vermieter");
+    }
+
+    /// 2.1: CO₂ nur auf Brennstoffkosten. Vorher bekam jede Kostenart mit
+    /// Zählerschlüssel den CO₂-Block – auch Wasser (und damit doppelt).
+    #[test]
+    fn co2_nur_auf_brennstoffkosten() {
+        use crate::models::{Co2Data, MeterReading};
+
+        let mut db = Db::open_in_memory().unwrap();
+        let pid = db.insert_property_for_test("Haus");
+        db.conn.execute("UPDATE property SET total_area = 140.0 WHERE id = ?1",
+            rusqlite::params![pid]).unwrap();
+
+        let heiz = db.save_cost_type(&CostType {
+            id: 0, name: "Heizung".into(), betrkv_number: 4,
+            allocation_key: AllocationKey::CustomSplit, share_pct: 30,
+            split_key_a: AllocationKey::Area, split_key_b: AllocationKey::Consumption,
+            reference_area: 0.0, is_heating: true, direct_invoice: false,
+        }).unwrap();
+        let wasser = db.save_cost_type(&CostType {
+            id: 0, name: "Wasser".into(), betrkv_number: 2,
+            allocation_key: AllocationKey::Consumption, share_pct: 0,
+            split_key_a: AllocationKey::Area, split_key_b: AllocationKey::Consumption,
+            reference_area: 0.0, is_heating: false, direct_invoice: false,
+        }).unwrap();
+
+        let u1 = db.insert_unit_for_test(pid, "EG", 80.0);
+        let u2 = db.insert_unit_for_test(pid, "OG", 60.0);
+        for uid in [u1, u2] {
+            db.conn.execute(
+                "INSERT INTO tenant_period (unit_id, tenant_name, lease_start, persons) \
+                 VALUES (?1,'Mieter','2025-01-01',2)",
+                rusqlite::params![uid]).unwrap();
+            for (ct, end) in [(heiz, 1_000.0), (wasser, 40.0)] {
+                db.set_meter_reading(&MeterReading {
+                    id: 0, unit_id: uid, cost_type_id: ct, year: 2025,
+                    meter_number: "Z-1".into(), start_value: 0.0, end_value: end,
+                }).unwrap();
+            }
+        }
+        db.set_cost_entry(pid, heiz, 2025, 200_000).unwrap();
+        db.set_cost_entry(pid, wasser, 2025, 40_000).unwrap();
+
+        let data = Co2Data {
+            property_id: pid, year: 2025,
+            energy_kwh: 18_720.0, conversion_factor: 0.903,
+            emission_factor: 0.20088, co2_price_eur_per_t: 45.0,
+            building_area_m2: 140.0, ..Default::default()
+        };
+        db.save_co2_data(&data).unwrap();
+        let res = crate::co2::calculate(&data, 0.0);
+
+        let stmts = calculate(&db, pid, 2025);
+        for st in &stmts {
+            assert!(st.lines.iter().any(|l| l.cost_type_name.starts_with("Heizung (CO2-Anteil)")),
+                "Heizung bekommt CO2");
+            assert!(!st.lines.iter().any(|l| l.cost_type_name.contains("Wasser (CO2")),
+                "Wasser ist kein Brennstoff: {}", st.unit.label);
+        }
+        // Der CO2-Betrag wird genau EINMAL verteilt, nicht je Kostenart.
+        let co2_summe: i64 = stmts.iter()
+            .flat_map(|s| s.lines.iter())
+            .filter(|l| l.cost_type_name.contains("(CO2-Anteil)"))
+            .map(|l| l.total_cents)
+            .sum();
+        let erwartet = (res.total_cost_eur * 100.0).round() as i64;
+        assert!((co2_summe - erwartet).abs() <= 2,
+            "CO2 {} x verteilt statt einmal ({} vs {})",
+            stmts.len(), co2_summe, erwartet);
+
+        // Basis + CO2 (Mieter + Vermieteranteil) ergeben den Betrag der Kostenart.
+        let heiz_summe: i64 = stmts.iter()
+            .flat_map(|s| s.lines.iter())
+            .filter(|l| l.cost_type_name.starts_with("Heizung"))
+            .map(|l| l.share_cents)
+            .sum();
+        let vermieter_co2: i64 = stmts.iter()
+            .flat_map(|s| s.lines.iter())
+            .filter(|l| l.cost_type_name.starts_with("Info: CO2-Vermieteranteil"))
+            .map(|l| l.total_cents)
+            .sum();
+        assert_eq!(heiz_summe + vermieter_co2, 200_000,
+            "Heizung + CO2-Anteil muessen den gebuchten Betrag ergeben");
+    }
+
+    /// 2.1: Brauchwasser-Wärmepumpe – 0 % Fläche, 100 % nach Warmwasserzähler.
+    #[test]
+    fn warmwasser_nur_nach_zaehler() {
+        use crate::models::MeterReading;
+
+        let mut db = Db::open_in_memory().unwrap();
+        let pid = db.insert_property_for_test("Haus");
+        let cid = db.save_cost_type(&CostType {
+            id: 0, name: "Wärmepumpe Strom – Warmwasser (Brauchwasser)".into(),
+            betrkv_number: 5, allocation_key: AllocationKey::CustomSplit, share_pct: 0,
+            split_key_a: AllocationKey::Area, split_key_b: AllocationKey::Consumption,
+            reference_area: 0.0, is_heating: false, direct_invoice: false,
+        }).unwrap();
+        assert_eq!(db.list_cost_types().unwrap().iter()
+            .find(|c| c.id == cid).unwrap().share_pct, 0,
+            "0 % muss erhalten bleiben");
+
+        let u1 = db.insert_unit_for_test(pid, "EG", 80.0);
+        let u2 = db.insert_unit_for_test(pid, "OG", 60.0);
+        for (uid, m3) in [(u1, 30.0), (u2, 70.0)] {
+            db.conn.execute(
+                "INSERT INTO tenant_period (unit_id, tenant_name, lease_start, persons) \
+                 VALUES (?1,'Mieter','2025-01-01',2)",
+                rusqlite::params![uid]).unwrap();
+            db.set_meter_reading(&MeterReading {
+                id: 0, unit_id: uid, cost_type_id: cid, year: 2025,
+                meter_number: "WW-1".into(), start_value: 0.0, end_value: m3,
+            }).unwrap();
+        }
+        db.set_cost_entry(pid, cid, 2025, 100_000).unwrap();
+
+        let stmts = calculate(&db, pid, 2025);
+        let eg = stmts.iter().find(|s| s.unit.id == u1).unwrap();
+        let og = stmts.iter().find(|s| s.unit.id == u2).unwrap();
+        assert_eq!(eg.total_share_cents, 30_000, "30 von 100 m³");
+        assert_eq!(og.total_share_cents, 70_000, "70 von 100 m³");
     }
 }
 

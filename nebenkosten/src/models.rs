@@ -203,10 +203,23 @@ pub struct CostType {
     pub split_key_a: AllocationKey,
     pub split_key_b: AllocationKey,
     pub reference_area: f64,
+    /// Brennstoffkosten im Sinne des CO2KostAufG (Heizung/Warmwasser aus Öl,
+    /// Gas, Fernwärme …). Nur diese Kostenarten bekommen den CO₂-Anteil.
+    /// Früher wurde das aus dem Verteilerschlüssel geraten – dadurch bekamen
+    /// auch „Wasser“ und WP-Strom einen CO₂-Block.
+    #[serde(default)]
+    pub is_heating: bool,
+    /// Betrag steht laut Rechnung je Einheit fest (z. B. Müll pro Wohnung).
+    /// Die Beträge liegen in `unit_cost_entry`; `cost_entry` bleibt die Summe.
+    #[serde(default)]
+    pub direct_invoice: bool,
 }
 
 impl CostType {
     pub fn split_description(&self) -> String {
+        if self.direct_invoice {
+            return "laut Rechnung (Betrag je Einheit)".to_string();
+        }
         match self.allocation_key {
             AllocationKey::CustomSplit => format!(
                 "{}% {} / {}% {}",

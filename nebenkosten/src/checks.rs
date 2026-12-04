@@ -43,6 +43,8 @@ impl Summary {
 }
 
 fn uses_consumption(ct: &CostType) -> bool {
+    // 2.1: "laut Rechnung" verteilt nach Rechnung, nicht nach Zählern.
+    if ct.direct_invoice { return false; }
     ct.allocation_key == AllocationKey::Consumption
         || (ct.allocation_key == AllocationKey::CustomSplit
             && (ct.split_key_a == AllocationKey::Consumption
@@ -198,6 +200,73 @@ pub fn run(db: &Db, property_id: i64, year: i32) -> (Vec<CheckItem>, Summary) {
             "Noch keine Beträge im Tab 'Kostenarten' erfasst".into()
         },
     });
+
+    // 4a) Betrag laut Rechnung je Einheit (2.1)
+    let direct_types: Vec<&CostType> = cost_types.iter().filter(|ct| ct.direct_invoice).collect();
+    if !direct_types.is_empty() {
+        let mut fehlend: Vec<String> = Vec::new();
+        let mut abweichung: Vec<String> = Vec::new();
+        for ct in &direct_types {
+            let sum = db.unit_cost_sum(property_id, ct.id, year);
+            for u in units.iter().filter(|u| belegt.contains(&u.id)) {
+                if db.unit_cost_entry(property_id, ct.id, year, u.id) <= 0 {
+                    fehlend.push(format!("{} · {}", ct.name, u.label));
+                }
+            }
+            let total = db.cost_entry(property_id, ct.id, year);
+            if total != sum {
+                abweichung.push(format!("{}: Gesamt {}, Einzelbeträge {}",
+                    ct.name, crate::models::euro(total), crate::models::euro(sum)));
+            }
+        }
+        let ok = fehlend.is_empty() && abweichung.is_empty();
+        items.push(CheckItem {
+            label: "Beträge laut Rechnung".into(),
+            ok,
+            required: false,
+            detail: if ok {
+                if direct_types.len() == 1 {
+                    "1 Kostenart mit Einzelbeträgen je Einheit – alles erfasst".to_string()
+                } else {
+                    format!(
+                        "{} Kostenarten mit Einzelbeträgen je Einheit – alles erfasst",
+                        direct_types.len()
+                    )
+                }
+            } else {
+                let mut p: Vec<String> = Vec::new();
+                if !fehlend.is_empty() {
+                    p.push(format!("Ohne Betrag: {}", fehlend.iter().take(4).cloned().collect::<Vec<_>>().join(", ")));
+                }
+                p.extend(abweichung);
+                p.join(" · ")
+            },
+        });
+    }
+
+    // 4c) CO2: Daten vorhanden, aber keine Kostenart als Brennstoff markiert
+    if db.get_co2_data(property_id, year).is_some() {
+        let marked: Vec<&CostType> = cost_types.iter().filter(|ct| ct.is_heating).collect();
+        let mit_betrag: Vec<&CostType> = marked.iter().copied()
+            .filter(|ct| db.cost_entry(property_id, ct.id, year) != 0).collect();
+        items.push(CheckItem {
+            label: "CO₂-Kostenarten".into(),
+            ok: !marked.is_empty(),
+            required: false,
+            detail: if marked.is_empty() {
+                "CO₂-Daten sind erfasst, aber keine Kostenart ist als 'Heizkosten (CO₂)' \
+                 markiert – der CO₂-Anteil wird nirgends berechnet. Im Tab 'Kostenarten' \
+                 das Häkchen bei der Heizung/Warmwasser-Kostenart setzen."
+                    .into()
+            } else if mit_betrag.is_empty() {
+                format!("Markiert: {} – für {} ist noch kein Betrag gebucht",
+                    marked.iter().map(|c| c.name.clone()).collect::<Vec<_>>().join(", "), year)
+            } else {
+                format!("CO₂-Anteil auf: {}",
+                    mit_betrag.iter().map(|c| c.name.clone()).collect::<Vec<_>>().join(", "))
+            },
+        });
+    }
 
     // 4b) Unplausible (negative) Betraege
     let negative_kosten: Vec<String> = cost_types

@@ -164,9 +164,23 @@ impl App {
             .show(ui, |ui| {
                 ui.add_space(4.0);
                 help_section(ui, "Das Problem",
-                    "Eine Wärmepumpe hat meist einen Stromzähler, erzeugt aber zwei Dinge: Heizwärme \
-                     und Warmwasser. Die HeizkostenV verlangt, beides getrennt abzurechnen – aus einem \
-                     Strombetrag müssen also zwei werden.", dark);
+                    "Eine Wärmepumpe hat meist einen Stromzähler. Es gibt zwei ganz verschiedene Fälle: (1) die Anlage \
+                     versorgt das ganze Haus mit Heizwärme UND Warmwasser – dann müssen beide getrennt abgerechnet werden \
+                     (HeizkostenV). (2) eine Brauchwasser-Wärmepumpe erwärmt nur das Warmwasser – dann ist der ganze Strom \
+                     Warmwasser und darf nicht geteilt werden.", dark);
+                help_section(ui, "Brauchwasser-Wärmepumpe (nur Warmwasser)",
+                    "Kostenarten-Tab → 'nur Warmwasser: 100 % über Warmwasserzähler'. Es entsteht EINE Kostenart. Den \
+                     Strombetrag trägst du im Block 'Beträge' ein, die m³-Stände je Wohnung im Tab 'Verbrauch' unter genau \
+                     dieser Kostenart. Ergebnis: jede Wohnung zahlt nach ihrem Warmwasserverbrauch, ohne Flächenanteil und \
+                     ohne Schätzung. Wer die HeizkostenV anwenden will, nimmt stattdessen 'nur Warmwasser: 30 % Fläche / \
+                     70 % Zähler'.", dark);
+                help_section(ui, "Solarthermie auf dem Dach",
+                    "Die Solaranlage erwärmt das Wasser mit, die Wärmepumpe liefert nur den Rest. Du musst nichts weiter \
+                     einstellen: Trage als Betrag nur den tatsächlichen Strom der Wärmepumpe ein – das ist die Rechnung, \
+                     die du bezahlst. Der Solarertrag taucht nirgends als Kosten auf, er kostet dich ja nichts.", dark);
+                help_section(ui, "Elektrische Wärmepumpe und CO₂",
+                    "Strom ist kein Brennstoff im Sinne des CO2KostAufG. Die Vorlagen legen ihre Kostenarten deshalb ohne \
+                     Häkchen 'Heizkosten (CO₂)' an – es entsteht kein CO₂-Anteil. Öl/Gas daneben bekommt ihn wie gewohnt.", dark);
                 help_section(ui, "Mit Wärmemengenzählern (Standard)",
                     "Kostenarten-Tab → 'Vorlage mit Wärmemengenzählern'. Es entstehen zwei Kostenarten \
                      (Heizung und Warmwasser) mit 30 % Fläche / 70 % Verbrauch. Danach 'Strom \
@@ -273,6 +287,17 @@ impl App {
                 help_section(ui, "BetrKV-Nummern",
                     "Die Nummer ist nur ein Ordnungskriterium und erscheint als Positionsnummer in der Tabelle; sie beeinflusst die \
                      Berechnung nicht.", dark);
+                help_section(ui, "Betrag laut Rechnung je Einheit",
+                    "Manche Rechnungen kommen pro Wohnung (typisch: Müll, teils Niederschlagswasser, Kabel-TV). Setze bei der \
+                     Kostenart das Häkchen 'laut Rechnung je Einheit' – dann erscheint unter den Beträgen der Block \
+                     'Laut Rechnung – Betrag je Einheit', in dem du je Wohnung den Betrag der eigenen Rechnung einträgst. \
+                     Der Gesamtbetrag ergibt sich aus der Summe; verteilt wird nichts mehr. Auf der Abrechnung steht die \
+                     Zeile als '… (laut Rechnung)'. Eine leere Wohnung mit eigener Rechnung trägt der Vermieter.", dark);
+                help_section(ui, "Häkchen 'Heizkosten (CO₂)'",
+                    "Nur Kostenarten mit diesem Häkchen bekommen den CO₂-Anteil aus dem CO₂-Reiter (Brennstoffe: Öl, Gas, \
+                     Fernwärme, Pellets). Wasser, Müll, Versicherung und Wärmepumpen-Strom bleiben unberührt. Bei den \
+                     vorbelegten Kostenarten 'Heizung' und 'Warmwasser' ist es gesetzt; sonst verteilt sich der CO₂-Betrag \
+                     nicht mehr mehrfach, sondern genau einmal.", dark);
 
                 ui.add_space(4.0);
                 ui.label(egui::RichText::new("Die acht Umlageschlüssel im Detail").strong().color(theme::PRIMARY));
@@ -284,7 +309,7 @@ impl App {
                     ("Verbrauch (Zaehlerstaende)", "Endstand − Anfangsstand / Gesamtverbrauch", "Für Wasser und Heizung; ohne Zählerstände entsteht eine Warnung."),
                     ("Belegungstage", "Tage im Jahr / Summe aller Mietertage", "Faire Lösung bei unterjährigem Ein-/Auszug."),
                     ("Flaeche x Personen", "m² × Personen / Summe", "Typisch für Warmwasser, wenn kein Zähler vorhanden ist."),
-                    ("2-Schluessel-Mix (X% A / Rest B)", "X % nach Schlüssel A + Rest nach Schlüssel B", "HeizkostenV: z. B. 30 % Fläche + 70 % Verbrauch."),
+                    ("2-Schluessel-Mix (X% A / Rest B)", "X % nach Schlüssel A + Rest nach Schlüssel B", "HeizkostenV: z. B. 30 % Fläche + 70 % Verbrauch. 0 % ist erlaubt – dann 100 % nach Schlüssel B (z. B. nur Zähler)."),
                     ("Anteil an Bezugsflaeche (frei einstellbar)", "Einheit m² / Bezugsfläche", "Fixkosten: nicht vermietete Fläche trägt der Vermieter."),
                 ];
                 egui::Grid::new("help_keys").striped(true).num_columns(3).spacing([12.0, 6.0]).show(ui, |ui| {

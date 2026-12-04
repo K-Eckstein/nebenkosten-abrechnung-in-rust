@@ -11,7 +11,9 @@ lokalen SQLite-Datei, die man einfach auf einen USB-Stick kopieren kann.
   (inkl. Namenshistorie, Mieter-Nummern, eigenen Adressen, Logo/Briefkopf)
 - **Kosten & Umlageschlüssel**: alle BetrKV-Kostenarten, unbegrenzt erweiterbar;
   Verteilung nach Wohnfläche, Personen, Verbrauch, Belegungstagen,
-  2-Schlüssel-Mix (z. B. 30/70 nach HeizkostenV) oder freier Bezugsfläche
+  2-Schlüssel-Mix (z. B. 30/70 nach HeizkostenV) oder freier Bezugsfläche –
+  oder ganz ohne Verteilung: **„laut Rechnung je Einheit“** für Posten mit
+  eigener Rechnung pro Wohnung (z. B. Müll)
 - **CO₂-Aufteilung** (CO2KostAufG): automatisches Stufenmodell inkl.
   Vermieteranteil und 19 % MwSt. aus der Öl-/Gasrechnung
 - **Zählerwechsel**: mehrere Zähler pro Einheit im laufenden Jahr, Verbrauch
@@ -26,6 +28,27 @@ lokalen SQLite-Datei, die man einfach auf einen USB-Stick kopieren kann.
   Warnbanner beim Start
 - **Abschluss-Checkliste** mit Prüfprotokoll als PDF
 - **Vermieter-Journal** (Verlauf): automatische Protokollierung von Änderungen
+
+## Neu in 2.1
+
+- **Brauchwasser-Wärmepumpe / Solarthermie**: neue Vorlage „nur Warmwasser“ –
+  eine einzige Kostenart, wahlweise **100 % nach Warmwasserzähler** oder
+  30 % Fläche / 70 % Zähler. Der Strom wird nicht mehr in Heizung und
+  Warmwasser gezwungen, wenn die Anlage nur Warmwasser macht.
+- **„Laut Rechnung je Einheit“**: Kostenarten mit eigener Rechnung pro
+  Wohnung (typisch Müll) bekommen ein Häkchen und einen Block, in dem je
+  Einheit der Rechnungsbetrag steht. Verteilt wird nichts; der Gesamtbetrag
+  ergibt sich aus der Summe, die Zeile heißt auf der Abrechnung
+  „… (laut Rechnung)“.
+- **CO₂ nur noch auf Brennstoffkosten**: Fehler behoben, durch den der
+  CO₂-Anteil auf jeder Kostenart mit Zählerschlüssel landete – also auf
+  Heizung, Warmwasser **und** Wasser gleichzeitig. Jetzt entscheidet das
+  Häkchen „Heizkosten (CO₂)“; bestehende Heizkosten werden automatisch
+  nachgetragen.
+- **0 % im 2-Schlüssel-Mix** erlaubt („100 % nach Zähler“), und beim
+  Aufteilen von Wärmepumpenstrom darf eine Wärmemenge 0 sein.
+- Datenbank nur ergänzt (`unit_cost_entry`, `cost_type.is_direct`) –
+  `SCHEMA_VERSION` bleibt 2, 2.0 und 1.9.2 öffnen die Datei weiterhin.
 
 ## Neu in 2.0
 
@@ -115,7 +138,9 @@ umlenken.
 
 Die Datenbank wird ausschließlich additiv erweitert (neue Tabellen, neue
 Config-Schlüssel, keine Umbenennungen). Ältere Datenbanken laufen ohne Migration
-weiter, und eine 2.0-Datenbank lässt sich auch mit der Vorgängerversion öffnen.
+weiter, und eine 2.1-Datenbank lässt sich auch mit 2.0 oder 1.9.2 öffnen – die
+älteren Versionen ignorieren die neuen Felder und verteilen „laut Rechnung“-
+Kosten nach dem hinterlegten Schlüssel (die Summen stimmen weiterhin).
 CSV-Export, Jahres-ZIP, Backups und Dateinamen bleiben unverändert.
 
 ## Unterstützen
