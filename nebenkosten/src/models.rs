@@ -445,7 +445,7 @@ pub struct Co2Data {
     pub co2_price_eur_per_t: f64, // CO2-Preis in EUR/t (z.B. 45.0)
     pub building_area_m2: f64,    // Gesamtwohnflaeche des Gebaeudes
     pub is_nonresidential: bool,  // Nichtwohngebaeude -> 50/50
-    pub is_monument: bool,        // Denkmal -> Vermieter nur 25%
+    pub is_monument: bool,        // Altbestand: keine Denkmal-Sonderregel mehr (wird nicht mehr ausgewertet)
 }
 
 #[derive(Debug, Clone, Serialize)]

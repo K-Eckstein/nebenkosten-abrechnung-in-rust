@@ -68,11 +68,29 @@ enthalten sind:
 Alle Daten bleiben erhalten. Es wird nur eine Merkerzeile in `config` ergänzt,
 `SCHEMA_VERSION` bleibt **2** – 2.0 und 1.9.2 öffnen dieselbe Datei weiterhin.
 
+## Nachbesserung (2026-12-05)
+
+Ohne Versionswechsel (2.1.1 bleibt) wurden Formulierung, Lizenzhinweise und eine CO₂-Berechnung korrigiert:
+
+- Durchgängig **„Kaffeekasse“** als einheitliche Bezeichnung für die freiwillige
+  Unterstützung (Programm, Changelog, Webseite).
+- **Drittanbieter-Lizenzen dokumentiert:** neue Datei `THIRD-PARTY-LICENSES.txt`
+  im Projektordner sowie Hinweise in Hilfe und README. Alle eingebundenen
+  Bibliotheken (SQLite, zstd, zlib, bzip2, Schriften, Unicode-Daten u. a.) stehen
+  unter mit der AGPL-3.0 vereinbaren Lizenzen – es besteht kein Lizenzkonflikt.
+- **CO₂-Denkmalschutz-Sonderfall entfernt:** Die frühere Kappung des
+  Vermieteranteils auf 25 % bei Denkmalobjekten hatte keine Grundlage im
+  aktuellen CO2KostAufG. Denkmäler werden jetzt wie jedes andere Wohngebäude
+  über das Stufenmodell eingestuft.
+- **CO₂-Einstufung gerundet:** Der spezifische Ausstoß wird jetzt wie in § 5
+  Abs. 1 CO2KostAufG vorgeschrieben auf eine Nachkommastelle gerundet, bevor
+  er in die Stufentabelle eingeordnet wird.
+
 ## Prüfsummen (SHA-256)
 
 Die Programme sind nicht signiert. Bitte nach dem Download vergleichen:
 
 ```
-0cfd1d3346768e01bc109164c28a5a1ae7f067749a9c478514ed92d015bab164  nebenkosten-2.1.1.exe
-b75ad578a0cc9005a095ecae682c9fe19456fcf853d34ecbb956b1ec567eb6af  nebenkosten-2.1.1.AppImage
+997858123cace0a1d137e09187fe0b66f83cebe3e6a95c4ba26354f3183bfe91  nebenkosten-2.1.1.exe
+a0e270fa9a2607a74deeabbf6e85e8753ec8ddff6c667b2eca0ab17b18a7a1de  nebenkosten-2.1.1.AppImage
 ```

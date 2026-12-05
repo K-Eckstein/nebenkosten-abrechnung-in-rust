@@ -169,6 +169,15 @@ Dieses Programm steht unter der **GNU Affero General Public License v3.0
 - Ein geschlossenes kommerzielles Angebot (z. B. als Abo) ist damit nicht
   möglich.
 
+## Lizenzen Dritter
+
+Das Programm verwendet ausschließlich Bibliotheken unter Lizenzen, die mit der
+AGPL-3.0 vereinbar sind (MIT, Apache-2.0, BSD-2/3-Clause, Zlib, Boost, ISC,
+MPL-2.0, Unicode, CC0 u. a.) – es besteht kein Lizenzkonflikt. Einige dieser
+Lizenzen verlangen, dass ihre Hinweise bei der Weitergabe mitgeliefert werden.
+Sie sind in [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt) gebündelt
+(u. a. SQLite, zstd, zlib, bzip2, Schriften und Unicode-Daten).
+
 ## Haftung
 
 Die Nutzung erfolgt auf eigene Gefahr. Es wird keine Gewähr für die Richtigkeit

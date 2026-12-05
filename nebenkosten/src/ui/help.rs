@@ -511,8 +511,8 @@ impl App {
                 help_section(ui, "Eingabewerte",
                     "Brennstoffverbrauch in kWh (brennwertbezogen), Umrechnungsfaktor Heizwert/Brennwert (Erdgas 0,903), \
                      Emissionsfaktor in kg CO₂/kWh, CO₂-Preis in EUR/t sowie die Gebäudefläche in m² (alle beheizten \
-                     Wohnflächen des Hauses; ist sie leer, wird sie aus den Einheiten übernommen). Zusätzlich zwei Häkchen: \
-                     'Nichtwohngebäude (50/50)' und 'Denkmal (Vermieter max. 25 %)'. Weiterer Hinweis: Bei Ölheizung gehört in \
+                     Wohnflächen des Hauses; ist sie leer, wird sie aus den Einheiten übernommen). Zusätzlich ein Häkchen: \
+                     'Nichtwohngebäude (50/50)'. Weiterer Hinweis: Bei Ölheizung gehört in \
                      den Emissionsfaktor 0,26640 (bzw. 0,2968 für die Brutto-Liter-Berechnung), nicht der Erdgas-Standardwert.", dark);
                 help_section(ui, "Typische Emissionsfaktoren",
                     "Erdgas 0,20088 · Heizöl 0,26640 (bzw. 0,2968 für die Brutto-Liter-Berechnung) · Fernwärme je nach Anbieter. \
@@ -682,7 +682,10 @@ impl App {
                      Anpassung und Weitergabe sind erlaubt; wer es weitergibt oder als Netz-Dienst \
                      anbietet, muss den Quellcode unter derselben Lizenz offenlegen. Ein geschlossenes \
                      (kommerzielles) Angebot ist damit nicht möglich. Der vollständige Lizenztext liegt \
-                     als Datei LICENSE im Projektordner.", dark);
+                     als Datei LICENSE im Projektordner. Eingebundene Bibliotheken (z. B. SQLite, zstd, \
+                     Schriften, Unicode-Daten) stehen unter eigenen, mit der AGPL vereinbaren Lizenzen \
+                     (MIT, Apache-2.0, BSD, Zlib u. a.); deren Hinweise sind in der Datei \
+                     THIRD-PARTY-LICENSES.txt aufgeführt.", dark);
                 ui.add_space(2.0);
                 ui.label(egui::RichText::new(
                     "Hinweis: Dieses Programm ist ein Rechen- und Dokumentationswerkzeug und ersetzt keine Rechtsberatung."

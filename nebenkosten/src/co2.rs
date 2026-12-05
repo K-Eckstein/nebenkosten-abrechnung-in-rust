@@ -34,11 +34,14 @@ pub fn calculate(d: &Co2Data, fallback_area: f64) -> Co2Result {
     } else {
         fallback_area.max(0.0)
     };
-    let specific_co2 = if area > 0.0 {
+    let specific_co2_raw = if area > 0.0 {
         total_co2_kg / area
     } else {
         0.0
     };
+    // § 5 Abs. 1 Satz 3 CO2KostAufG: spezifischen Ausstoß auf eine
+    // Nachkommastelle runden, bevor er in die Stufentabelle eingeordnet wird.
+    let specific_co2 = (specific_co2_raw * 10.0).round() / 10.0;
 
     // 3) Aufteilung
     let (st, _tenant_pct, landlord_pct) = if d.is_nonresidential {
@@ -48,12 +51,9 @@ pub fn calculate(d: &Co2Data, fallback_area: f64) -> Co2Result {
         stufe(specific_co2)
     };
 
-    // 4) Denkmal-Sonderfall: Vermieter traegt nur 25 % (statt Stufenanteil)
-    let landlord_pct = if d.is_monument && !d.is_nonresidential {
-        landlord_pct.min(25.0)
-    } else {
-        landlord_pct
-    };
+    // Kein Denkmal-Sonderfall: Das aktuelle CO2KostAufG (§ 5 + Anlage) kennt
+    // keine Sonderregel für Denkmäler – sie werden wie jedes Wohngebäude über
+    // das Stufenmodell eingestuft.
     let tenant_pct = 100.0 - landlord_pct;
 
     // 5) Kosten
@@ -92,5 +92,59 @@ pub fn stufe_label(st: u8) -> &'static str {
         9 => "9 (sehr schlecht, 47–52 kg/m²·a)",
         10 => "10 (sehr schlecht, ≥ 52 kg/m²·a)",
         _ => "Nichtwohngebäude (50/50)",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::Co2Data;
+
+    fn daten(monument: bool) -> Co2Data {
+        Co2Data {
+            id: 0,
+            property_id: 0,
+            year: 2025,
+            energy_kwh: 10_000.0,
+            conversion_factor: 1.0,
+            emission_factor: 0.3, // -> 3000 kg CO2
+            co2_price_eur_per_t: 45.0,
+            building_area_m2: 50.0, // -> 60 kg/m2·a = Stufe 10
+            is_nonresidential: false,
+            is_monument: monument,
+        }
+    }
+
+    #[test]
+    fn denkmal_wird_wie_jedes_wohngebaeude_eingestuft() {
+        // 60 kg/m2·a -> Stufe 10 -> Vermieter 95 %, Mieter 5 %.
+        // Früher wurde der Vermieteranteil bei Denkmal auf 25 % gekappt –
+        // das ist nach aktuellem CO2KostAufG nicht mehr vorgesehen.
+        let res = calculate(&daten(true), 0.0);
+        assert_eq!(res.stufe, 10);
+        assert!((res.landlord_pct - 95.0).abs() < 1e-9);
+        assert!((res.tenant_pct - 5.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn nichtwohngebaeude_bleibt_50_50() {
+        let mut d = daten(false);
+        d.is_nonresidential = true;
+        let res = calculate(&d, 0.0);
+        assert!((res.landlord_pct - 50.0).abs() < 1e-9);
+        assert!((res.tenant_pct - 50.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn spezifischer_ausstoss_wird_auf_eine_nachkommastelle_gerundet() {
+        // 11,96 kg/m2·a -> gerundet 12,0 -> Stufe 2 (Vermieter 10 %).
+        // Ungerundet waere es 11,96 < 12 -> Stufe 1 (Vermieter 0 %).
+        let mut d = daten(false);
+        d.energy_kwh = 598.0;
+        d.emission_factor = 0.2; // -> 119,6 kg CO2
+        d.building_area_m2 = 10.0; // -> 11,96 kg/m2·a
+        let res = calculate(&d, 0.0);
+        assert_eq!(res.stufe, 2);
+        assert!((res.landlord_pct - 10.0).abs() < 1e-9);
     }
 }

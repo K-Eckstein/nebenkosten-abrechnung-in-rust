@@ -164,7 +164,7 @@ weiterhin öffnen.
   Einstellungen und über die Hilfe.
 - Hilfe ergänzt um die Abschnitte **Haftung**, **Keine Rechts- oder
   Steuerberatung** und **Lizenz (AGPL-3.0)**; die Kaffeekasse nennt jetzt
-  ausdrücklich die drei Wege (Erfahrung, Danke, Spende) – ohne Versprechen,
+  ausdrücklich die drei Wege (Erfahrung, Danke, Kaffeekasse) – ohne Versprechen,
   nur „erfahrungsgemäß schneller“ bei Fragen und Wünschen.
 - **Lizenz**: Das Projekt steht jetzt unter der GNU Affero General Public
   License v3.0 (`LICENSE` im Projektordner, `license`/`repository` in

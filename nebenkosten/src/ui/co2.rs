@@ -72,9 +72,6 @@ impl App {
                 if ui.checkbox(&mut data.is_nonresidential, "").changed() { changed = true; }
                 ui.end_row();
 
-                ui.label(egui::RichText::new("Denkmal (Vermieter max. 25 %):").color(theme::TEXT));
-                if ui.checkbox(&mut data.is_monument, "").changed() { changed = true; }
-                ui.end_row();
             });
             
             if changed {
